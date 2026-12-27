@@ -1,0 +1,13 @@
+{
+  "name": "weekora-workspace",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Weekora – Weekend Planner (frontend-only React + Vite workspace)",
+  "scripts": {
+    "dev": "npm --prefix client run dev",
+    "build": "npm --prefix client run build",
+    "preview": "npm --prefix client run preview",
+    "test": "npm --prefix client run test",
+    "install:client": "npm --prefix client install"
+  }
+}
