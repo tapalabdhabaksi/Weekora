@@ -51,6 +51,7 @@ import {
 import { generateTripReportPDF } from '../../lib/pdfGenerator';
 import { AlertBanner, Badge, Button, Card, EmptyState } from '../ui';
 import { AnimatedCounter, StaggerContainer, StaggerItem } from '../ui/motion';
+import type { WorkspaceContext } from '../../services/workspaceAssistant';
 
 export interface ReportTabProps {
   trip: Trip;
@@ -61,6 +62,7 @@ export interface ReportTabProps {
   savedPlaces: SavedPlace[];
   savedHotels: SavedHotel[];
   polls: TripPoll[];
+  workspaceContext?: WorkspaceContext;
   onUpdateTripStatus: (status: TripStatus) => Promise<void>;
 }
 
@@ -91,6 +93,7 @@ export const ReportTab: React.FC<ReportTabProps> = ({
   savedPlaces,
   savedHotels,
   polls,
+  workspaceContext,
   onUpdateTripStatus,
 }) => {
   const currency = trip.currency || 'INR';
@@ -159,6 +162,7 @@ export const ReportTab: React.FC<ReportTabProps> = ({
         savedPlaces,
         savedHotels,
         polls,
+        workspaceContext,
       });
       setPdfStatus('downloaded');
       setPdfFeedback(`Downloaded ${filename}`);
@@ -197,11 +201,22 @@ export const ReportTab: React.FC<ReportTabProps> = ({
               >
                 {trip.status}
               </Badge>
+              {workspaceContext && workspaceContext.journeyType !== 'standard' && (
+                <Badge variant="primary" className="bg-white/15 text-amber-200 border-white/25">
+                  {workspaceContext.journeyType === 'unplanned'
+                    ? 'Unplanned AI Discovery Journey'
+                    : 'Planned Trip Journey'}
+                </Badge>
+              )}
             </div>
             <h2 className="text-xl font-bold font-display">{trip.title}</h2>
             <p className="text-xs text-teal-100">
-              {trip.startingPoint} → {trip.destination} • {trip.startDate} to {trip.endDate} •{' '}
-              {members.length} members
+              {workspaceContext?.startingLocation || trip.startingPoint} →{' '}
+              {workspaceContext && workspaceContext.destinations.length > 0
+                ? workspaceContext.destinations.join(' → ')
+                : trip.destination}{' '}
+              • {trip.startDate} to {trip.endDate} •{' '}
+              {workspaceContext?.travelersCount ?? members.length} travelers
             </p>
           </div>
 
@@ -277,6 +292,69 @@ export const ReportTab: React.FC<ReportTabProps> = ({
         <AlertBanner variant="success" title="PDF Report Ready">
           {pdfFeedback} has been generated and saved to your downloads folder.
         </AlertBanner>
+      )}
+
+      {/* Onboarding Journey & Preferences Summary */}
+      {workspaceContext && workspaceContext.journeyType !== 'standard' && (
+        <Card className="border-[#0F5C5C]/25 bg-[#FAFAF8] space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-sm font-bold text-slate-900 font-display">
+              Onboarding Preferences &amp; Journey Mode
+            </h3>
+            <Badge variant={workspaceContext.journeyType === 'unplanned' ? 'accent' : 'primary'}>
+              {workspaceContext.journeyType === 'unplanned'
+                ? 'Unplanned AI Discovery Journey'
+                : 'Planned Trip Journey'}
+            </Badge>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+            <div className="rounded-xl border border-[#ECE9E1] bg-white p-3">
+              <p className="text-slate-500">Route</p>
+              <p className="font-semibold text-slate-900 mt-0.5">
+                {workspaceContext.startingLocation} → {workspaceContext.destinations.join(' → ')}
+              </p>
+            </div>
+            <div className="rounded-xl border border-[#ECE9E1] bg-white p-3">
+              <p className="text-slate-500">Travelers Breakdown</p>
+              <p className="font-semibold text-slate-900 mt-0.5">
+                {workspaceContext.groupType || 'Group'} • {workspaceContext.adults ?? workspaceContext.travelersCount} Adults
+                {(workspaceContext.children ?? 0) > 0
+                  ? `, ${workspaceContext.children} Children`
+                  : ''}
+              </p>
+            </div>
+            <div className="rounded-xl border border-[#ECE9E1] bg-white p-3">
+              <p className="text-slate-500">Budget / Person</p>
+              <p className="font-semibold text-[#0F5C5C] mt-0.5">
+                {formatCurrency(workspaceContext.budgetPerPerson, currency)}
+              </p>
+            </div>
+          </div>
+          {workspaceContext.unplannedOnboarding && (
+            <div className="flex flex-wrap items-center gap-4 text-xs pt-1">
+              {workspaceContext.unplannedOnboarding.travelMethods.length > 0 && (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-slate-500 font-medium">Travel Methods:</span>
+                  {workspaceContext.unplannedOnboarding.travelMethods.map((m) => (
+                    <Badge key={m} variant="accent">
+                      {m}
+                    </Badge>
+                  ))}
+                </div>
+              )}
+              {workspaceContext.unplannedOnboarding.interests.length > 0 && (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-slate-500 font-medium">Interests:</span>
+                  {workspaceContext.unplannedOnboarding.interests.map((i) => (
+                    <Badge key={i} variant="primary">
+                      {i}
+                    </Badge>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+        </Card>
       )}
 
       {/* Executive KPIs */}

@@ -18,6 +18,7 @@ import {
   Wind,
 } from 'lucide-react';
 import type { Trip, WeatherForecast } from '../../types';
+import type { WorkspaceContext } from '../../services/workspaceAssistant';
 import {
   fetchWeather,
   type CurrentWeather,
@@ -40,6 +41,7 @@ import {
 
 export interface WeatherTabProps {
   trip: Trip;
+  workspaceContext?: WorkspaceContext;
 }
 
 const QUICK_WEATHER_CITIES = [
@@ -116,11 +118,16 @@ function getPackingHint(day: WeatherForecast): string {
   return 'Pleasant outdoor weather — light layers and comfortable walking shoes are ideal.';
 }
 
-export const WeatherTab: React.FC<WeatherTabProps> = ({ trip }) => {
+export const WeatherTab: React.FC<WeatherTabProps> = ({
+  trip,
+  workspaceContext,
+}) => {
   const prefersReduced = useReducedMotion();
 
-  const [cityQuery, setCityQuery] = useState(trip.destination);
-  const [activeCity, setActiveCity] = useState(trip.destination);
+  const initialCity = workspaceContext?.destinations[0] || trip.destination;
+
+  const [cityQuery, setCityQuery] = useState(initialCity);
+  const [activeCity, setActiveCity] = useState(initialCity);
   const [current, setCurrent] = useState<CurrentWeather | null>(null);
   const [forecast, setForecast] = useState<WeatherForecast[]>([]);
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
@@ -132,9 +139,9 @@ export const WeatherTab: React.FC<WeatherTabProps> = ({ trip }) => {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    setCityQuery(trip.destination);
-    setActiveCity(trip.destination);
-  }, [trip.id, trip.destination]);
+    setCityQuery(initialCity);
+    setActiveCity(initialCity);
+  }, [trip.id, initialCity]);
 
   const loadWeather = useCallback(
     async (dest: string) => {
@@ -167,8 +174,8 @@ export const WeatherTab: React.FC<WeatherTabProps> = ({ trip }) => {
   );
 
   useEffect(() => {
-    void loadWeather(trip.destination);
-  }, [trip.id, trip.destination, loadWeather]);
+    void loadWeather(initialCity);
+  }, [trip.id, initialCity, loadWeather]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -227,6 +234,34 @@ export const WeatherTab: React.FC<WeatherTabProps> = ({ trip }) => {
             Refresh
           </Button>
         </div>
+
+        {/* Multi-Stop Selected Destinations Quick Switcher */}
+        {workspaceContext && workspaceContext.destinations.length > 1 && (
+          <div className="flex flex-wrap items-center gap-2 rounded-xl border border-teal-200/70 bg-teal-50/40 px-3.5 py-2.5">
+            <span className="text-xs font-semibold text-[#0F5C5C] mr-1">
+              Your Selected Destinations:
+            </span>
+            {workspaceContext.destinations.map((stopName) => {
+              const isCurrent =
+                activeCity.trim().toLowerCase() === stopName.toLowerCase();
+              return (
+                <motion.button
+                  key={stopName}
+                  type="button"
+                  whileTap={prefersReduced ? undefined : { scale: 0.95 }}
+                  onClick={() => handleQuickCity(stopName)}
+                  className={`rounded-full border px-3 py-1 text-xs font-semibold transition-colors cursor-pointer ${
+                    isCurrent
+                      ? 'border-[#0F5C5C] bg-[#0F5C5C] text-white shadow-xs'
+                      : 'border-teal-200 bg-white text-[#0F5C5C] hover:bg-teal-50'
+                  }`}
+                >
+                  {stopName}
+                </motion.button>
+              );
+            })}
+          </div>
+        )}
 
         <form
           onSubmit={handleSubmit}

@@ -74,9 +74,9 @@ export const UnplannedStepAiPlan: React.FC<UnplannedStepAiPlanProps> = ({
     <div className="space-y-6">
       {/* Header */}
       <div className="space-y-1.5">
-        <div className="inline-flex items-center gap-1.5 rounded-full bg-teal-50 border border-teal-200 px-3 py-1 text-xs font-semibold text-[#0F5C5C]">
+        <div className="inline-flex items-center gap-1.5 rounded-full bg-teal-50 border border-teal-200 px-3 py-1 text-xs font-semibold text-[#0F5C5C] uppercase tracking-wider">
           <Sparkles className="h-3.5 w-3.5" />
-          AI Travel Plan Preview
+          STEP 11 • AI PLAN &amp; BUDGET
         </div>
         <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 font-display">
           Your Personalized Travel Plan

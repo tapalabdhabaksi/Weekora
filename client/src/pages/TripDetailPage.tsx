@@ -1,14 +1,16 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { motion, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
   ArrowLeft,
   BedDouble,
+  Bot,
   Briefcase,
   Cake,
   Calendar,
   CalendarRange,
   Check,
+  ChevronDown,
   CloudSun,
   Compass,
   Copy,
@@ -30,9 +32,11 @@ import {
   Wallet,
 } from 'lucide-react';
 import { AppLayout } from '../components/layout/AppLayout';
+import { AiAssistantTab } from '../components/trip/AiAssistantTab';
 import { AiPlannerTab } from '../components/trip/AiPlannerTab';
 import { BudgetTab } from '../components/trip/BudgetTab';
 import { CollaborationTab } from '../components/trip/CollaborationTab';
+import { DynamicWorkspaceOverview } from '../components/trip/DynamicWorkspaceOverview';
 import { ExpensesTab } from '../components/trip/ExpensesTab';
 import { HotelsTab } from '../components/trip/HotelsTab';
 import { ItineraryTab } from '../components/trip/ItineraryTab';
@@ -46,28 +50,26 @@ import {
   EmptyState,
   Input,
   Modal,
-  ProgressBar,
   Select,
   Spinner,
   Textarea,
   type BadgeVariant,
 } from '../components/ui';
-import {
-  AnimatedCounter,
-  PageTransition,
-  StaggerContainer,
-  StaggerItem,
-  TabPanelMotion,
-} from '../components/ui/motion';
+import { PageTransition, TabPanelMotion } from '../components/ui/motion';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
-import { calculateBudgetSummary } from '../lib/calculations';
+import { calculateEqualSplits } from '../lib/calculations';
 import * as dataService from '../services/dataService';
+import {
+  buildContextualAiAssistant,
+  resolveWorkspaceContext,
+} from '../services/workspaceAssistant';
 import {
   TRIP_PURPOSES,
   type BudgetCategoryType,
   type Expense,
   type InviteStatus,
+  type ItineraryActivity,
   type MemberRole,
   type PollCategory,
   type PollStatus,
@@ -81,23 +83,36 @@ import {
 
 type TabKey =
   | 'overview'
+  | 'ai-planner'
+  | 'collaboration'
   | 'budget'
-  | 'members'
+  | 'ai-assistant'
   | 'places'
   | 'hotels'
-  | 'ai-planner'
   | 'itinerary'
   | 'expenses'
   | 'weather'
   | 'report';
 
-const TABS: { key: TabKey; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
+const PRIMARY_TABS: {
+  key: TabKey;
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+}[] = [
   { key: 'overview', label: 'Overview', icon: LayoutGrid },
+  { key: 'ai-planner', label: 'Trip Planner', icon: Sparkles },
+  { key: 'collaboration', label: 'Members', icon: Users },
   { key: 'budget', label: 'Budget', icon: Wallet },
-  { key: 'members', label: 'Members', icon: Users },
-  { key: 'places', label: 'Places', icon: Compass },
+  { key: 'ai-assistant', label: 'AI Assistant', icon: Bot },
+];
+
+const MORE_TABS: {
+  key: TabKey;
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+}[] = [
+  { key: 'places', label: 'Places & Food', icon: Compass },
   { key: 'hotels', label: 'Hotels', icon: BedDouble },
-  { key: 'ai-planner', label: 'AI Planner', icon: Sparkles },
   { key: 'itinerary', label: 'Itinerary', icon: CalendarRange },
   { key: 'expenses', label: 'Expenses', icon: Receipt },
   { key: 'weather', label: 'Weather', icon: CloudSun },
@@ -116,18 +131,6 @@ const PURPOSE_ICONS: Record<TripPurpose, React.ComponentType<{ className?: strin
   'Birthday Celebration': Cake,
   'Corporate Outing': Briefcase,
 };
-
-function formatCurrency(amount: number, currency = 'INR'): string {
-  try {
-    return new Intl.NumberFormat('en-IN', {
-      style: 'currency',
-      currency,
-      maximumFractionDigits: 0,
-    }).format(amount);
-  } catch {
-    return `${currency} ${Math.round(amount).toLocaleString()}`;
-  }
-}
 
 function getStatusBadge(status: TripStatus): { label: string; variant: BadgeVariant } {
   switch (status) {
@@ -150,7 +153,34 @@ export const TripDetailPage: React.FC = () => {
   const [bundle, setBundle] = useState<dataService.TripBundle | null>(null);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<TabKey>('overview');
+  const [moreOpen, setMoreOpen] = useState(false);
   const [copiedCode, setCopiedCode] = useState(false);
+  const hydratedTripsRef = useRef<Set<string>>(new Set());
+  const moreMenuRef = useRef<HTMLDivElement | null>(null);
+
+  const navigateToTab = useCallback((rawTab: string) => {
+    const normalized = rawTab === 'members' ? 'collaboration' : rawTab;
+    setActiveTab(normalized as TabKey);
+    setMoreOpen(false);
+  }, []);
+
+  useEffect(() => {
+    if (!moreOpen) return;
+    const handlePointerDown = (e: MouseEvent) => {
+      if (moreMenuRef.current && !moreMenuRef.current.contains(e.target as Node)) {
+        setMoreOpen(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMoreOpen(false);
+    };
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [moreOpen]);
 
   // Edit Trip Modal
   const [editOpen, setEditOpen] = useState(false);
@@ -190,6 +220,97 @@ export const TripDetailPage: React.FC = () => {
     void loadBundle();
   }, [loadBundle]);
 
+  const workspaceContext = useMemo(() => {
+    if (!bundle) return null;
+    return resolveWorkspaceContext({
+      trip: bundle.trip,
+      members: bundle.members,
+      budgetCategories: bundle.budgetCategories,
+      savedPlaces: bundle.savedPlaces,
+      savedHotels: bundle.savedHotels,
+      itinerary: bundle.itinerary,
+    });
+  }, [bundle]);
+
+  useEffect(() => {
+    if (!bundle || !workspaceContext || !user) return;
+    if (workspaceContext.journeyType === 'standard') return;
+    if (hydratedTripsRef.current.has(bundle.trip.id)) return;
+
+    hydratedTripsRef.current.add(bundle.trip.id);
+
+    const hydrateTrip = async () => {
+      let didHydrate = false;
+
+      if (bundle.members.length < workspaceContext.travelersCount) {
+        for (
+          let idx = bundle.members.length + 1;
+          idx <= workspaceContext.travelersCount;
+          idx += 1
+        ) {
+          try {
+            await dataService.inviteMember(
+              bundle.trip.id,
+              {
+                name: `Traveler ${idx}`,
+                email: `traveler${idx}.${bundle.trip.id.slice(-4)}@weekora.local`,
+                role: 'member',
+              },
+              user.id
+            );
+            didHydrate = true;
+          } catch {
+            // Skip if member email already exists
+          }
+        }
+      }
+
+      if (!bundle.itinerary) {
+        const assistant = buildContextualAiAssistant(workspaceContext);
+        if (assistant.suggestedItineraryDays.length > 0) {
+          const mappedDays = assistant.suggestedItineraryDays.map((day) => ({
+            dayNumber: day.dayNumber,
+            date: day.date,
+            theme: day.title,
+            routeSummary: day.destination,
+            activities: day.activities.map((act, idx) => ({
+              id: `act-${bundle.trip.id}-d${day.dayNumber}-${idx + 1}`,
+              time: act.time,
+              title: act.title,
+              description: act.description,
+              location: day.destination,
+              estimatedCost: 0,
+              category: act.category,
+            })),
+          }));
+
+          await dataService.saveItinerary({
+            id: `itin-${bundle.trip.id}`,
+            tripId: bundle.trip.id,
+            status: 'draft',
+            source: 'demo',
+            preferences: {
+              pace: 'balanced',
+              interests: workspaceContext.unplannedOnboarding?.interests ?? [],
+              notes: 'Auto-populated from onboarding preferences',
+            },
+            days: mappedDays,
+            tips: assistant.travelTips.map((t) => t.detail),
+            estimatedTotalCost: assistant.budgetInsights.estimatedTotal,
+            generatedAt: new Date().toISOString(),
+          });
+          didHydrate = true;
+        }
+      }
+
+      if (didHydrate) {
+        await loadBundle();
+      }
+    };
+
+    void hydrateTrip();
+  }, [bundle, workspaceContext, user, loadBundle]);
+
   const isOrganizer = useMemo(() => {
     if (!bundle || !user) return false;
     if (bundle.trip.organizerId === user.id) return true;
@@ -199,15 +320,6 @@ export const TripDetailPage: React.FC = () => {
         m.role === 'organizer'
     );
   }, [bundle, user]);
-
-  const budgetSummary = useMemo(() => {
-    if (!bundle) return null;
-    return calculateBudgetSummary(
-      bundle.trip.totalBudget,
-      bundle.budgetCategories,
-      bundle.expenses
-    );
-  }, [bundle]);
 
   const openEditModal = () => {
     if (!bundle) return;
@@ -327,6 +439,72 @@ export const TripDetailPage: React.FC = () => {
     showToast('Final itinerary confirmed!', 'success');
   };
 
+  const handleAddActivityToItinerary = async (activity: {
+    title: string;
+    description: string;
+    location?: string;
+    estimatedCost: number;
+    category: BudgetCategoryType;
+  }) => {
+    if (!bundle) return;
+    const newAct: ItineraryActivity = {
+      id: `act-ai-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      time: '11:00',
+      title: activity.title,
+      description: activity.description,
+      location: activity.location || bundle.trip.destination,
+      estimatedCost: Math.max(0, activity.estimatedCost),
+      category: activity.category,
+    };
+
+    const existing = bundle.itinerary;
+    const updatedItinerary: TripItinerary = existing
+      ? {
+          ...existing,
+          days:
+            existing.days.length > 0
+              ? existing.days.map((day, idx) =>
+                  idx === 0
+                    ? { ...day, activities: [...day.activities, newAct] }
+                    : day
+                )
+              : [
+                  {
+                    dayNumber: 1,
+                    date: bundle.trip.startDate,
+                    theme: `${bundle.trip.destination} Highlights`,
+                    activities: [newAct],
+                  },
+                ],
+          estimatedTotalCost: existing.estimatedTotalCost + newAct.estimatedCost,
+        }
+      : {
+          id: `itin-${bundle.trip.id}`,
+          tripId: bundle.trip.id,
+          status: 'draft',
+          source: 'demo',
+          preferences: {
+            pace: 'balanced',
+            interests: workspaceContext?.unplannedOnboarding?.interests ?? [],
+          },
+          days: [
+            {
+              dayNumber: 1,
+              date: bundle.trip.startDate,
+              theme: `${bundle.trip.destination} Highlights`,
+              activities: [newAct],
+            },
+          ],
+          tips: [],
+          estimatedTotalCost: newAct.estimatedCost,
+          generatedAt: new Date().toISOString(),
+        };
+
+    await dataService.saveItinerary(updatedItinerary);
+    await loadBundle();
+    showToast(`Added "${activity.title}" to Day 1 of your itinerary!`, 'success');
+  };
+
   const handleUpdateTotalBudget = async (totalBudget: number) => {
     if (!bundle) return;
     await dataService.updateTrip(bundle.trip.id, { totalBudget });
@@ -416,6 +594,35 @@ export const TripDetailPage: React.FC = () => {
     showToast('Expense recorded and split updated.', 'success');
   };
 
+  const handleLogActivityExpense = async (
+    activity: ItineraryActivity,
+    dayNumber: number
+  ) => {
+    if (!bundle || !user || activity.estimatedCost <= 0) return;
+    const payer =
+      bundle.members.find(
+        (m) =>
+          m.userId === user.id ||
+          m.email.toLowerCase() === user.email.toLowerCase()
+      ) ??
+      bundle.members.find((m) => m.role === 'organizer') ??
+      bundle.members[0];
+
+    await handleAddExpense({
+      tripId: bundle.trip.id,
+      description: `Day ${dayNumber}: ${activity.title}`,
+      amount: activity.estimatedCost,
+      category: activity.category,
+      date: bundle.trip.startDate || new Date().toISOString().slice(0, 10),
+      paidByMemberId: payer?.id ?? user.id,
+      paidByName: payer?.name ?? user.fullName,
+      paymentMethod: 'UPI',
+      splitType: 'equal',
+      splits: calculateEqualSplits(activity.estimatedCost, bundle.members),
+      settled: false,
+    });
+  };
+
   const handleDeleteExpense = async (expenseId: string) => {
     if (!bundle) return;
     await dataService.deleteExpense(bundle.trip.id, expenseId);
@@ -471,52 +678,50 @@ export const TripDetailPage: React.FC = () => {
   const { trip, members, budgetCategories, savedPlaces, savedHotels, itinerary, polls, expenses } =
     bundle;
   const statusBadge = getStatusBadge(trip.status);
-  const openPollsCount = polls.filter((p) => p.status === 'open').length;
+  const activeMoreTab = MORE_TABS.find((t) => t.key === activeTab);
 
   return (
     <AppLayout title={trip.title}>
-      <PageTransition className="space-y-6">
-        {/* Back link */}
-        <Link
-          to="/dashboard"
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-[#0F5C5C]"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" />
-          All Trips
-        </Link>
+      <PageTransition className="space-y-5">
+        {/* Minimal Compact Trip Header */}
+        <Card padding="md" className="px-5 py-4">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div className="space-y-2 min-w-0">
+              <Link
+                to="/dashboard"
+                className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-[#0F5C5C]"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" />
+                Back to Dashboard
+              </Link>
 
-        {/* Trip Header Card */}
-        <Card padding="lg">
-          <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-5">
-            <div className="space-y-2.5">
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h2 className="text-xl sm:text-2xl font-bold text-slate-900 font-display truncate">
+                  {trip.title}
+                </h2>
                 <Badge variant={statusBadge.variant}>{statusBadge.label}</Badge>
-                <Badge variant="default">{trip.purpose}</Badge>
-                {isOrganizer && <Badge variant="primary">Group Administrator</Badge>}
               </div>
 
-              <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 font-display">
-                {trip.title}
-              </h2>
-
-              <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-sm text-slate-600">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs sm:text-sm text-slate-600">
                 <span className="inline-flex items-center gap-1.5">
-                  <MapPin className="h-4 w-4 text-[#0F5C5C]" />
-                  {trip.startingPoint} →{' '}
-                  <strong className="font-semibold text-slate-900">{trip.destination}</strong>
+                  <MapPin className="h-3.5 w-3.5 text-[#0F5C5C] shrink-0" />
+                  <span>
+                    {trip.startingPoint} →{' '}
+                    <strong className="font-semibold text-slate-900">{trip.destination}</strong>
+                  </span>
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <Calendar className="h-4 w-4 text-slate-400" />
-                  {trip.startDate} to {trip.endDate}
+                  <Calendar className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                  {trip.startDate} – {trip.endDate}
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <Users className="h-4 w-4 text-slate-400" />
-                  {members.length} {members.length === 1 ? 'member' : 'members'}
+                  <Users className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                  {members.length} {members.length === 1 ? 'Traveler' : 'Travelers'}
                 </span>
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
               <Button
                 variant="outline"
                 size="sm"
@@ -532,9 +737,7 @@ export const TripDetailPage: React.FC = () => {
                 {copiedCode ? (
                   <span className="text-emerald-700 font-semibold">Copied!</span>
                 ) : (
-                  <>
-                    Code: <span className="font-mono font-semibold">{trip.inviteCode}</span>
-                  </>
+                  <span className="font-mono font-semibold">{trip.inviteCode}</span>
                 )}
               </Button>
 
@@ -562,21 +765,24 @@ export const TripDetailPage: React.FC = () => {
           </div>
         </Card>
 
-        {/* Scrollable 10-Module Pill Navigation with Sliding Active Pill */}
-        <div className="overflow-x-auto pb-1">
+        {/* Compact Single Navigation with More ▾ Overflow */}
+        <div className="flex items-center justify-between gap-2">
           <nav
-            className="inline-flex items-center gap-1 rounded-2xl bg-[#F4F2EC] p-1.5 min-w-max"
-            aria-label="Trip modules"
+            className="flex flex-wrap items-center gap-1 rounded-2xl bg-[#F4F2EC] p-1.5 w-full sm:w-auto"
+            aria-label="Trip sections"
           >
-            {TABS.map((tab) => {
+            {PRIMARY_TABS.map((tab) => {
               const Icon = tab.icon;
               const active = activeTab === tab.key;
               return (
                 <button
                   key={tab.key}
                   type="button"
-                  onClick={() => setActiveTab(tab.key)}
-                  className={`relative inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs sm:text-sm font-medium cursor-pointer whitespace-nowrap transition-colors ${
+                  onClick={() => {
+                    setActiveTab(tab.key);
+                    setMoreOpen(false);
+                  }}
+                  className={`relative inline-flex items-center gap-1.5 rounded-xl px-3 sm:px-3.5 py-2 text-xs sm:text-sm font-medium cursor-pointer whitespace-nowrap transition-colors ${
                     active ? 'text-[#0F5C5C]' : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
@@ -596,162 +802,110 @@ export const TripDetailPage: React.FC = () => {
                 </button>
               );
             })}
-          </nav>
-        </div>
 
-        {/* Active Tab Content wrapped in TabPanelMotion */}
-        <TabPanelMotion tabKey={activeTab}>
-          {activeTab === 'overview' && budgetSummary && (
-            <div className="space-y-6">
-              {/* Interactive Quick Stats with AnimatedCounter */}
-              <StaggerContainer className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4" staggerDelay={0.05}>
-                <StaggerItem>
-                  <Card
-                    interactive
-                    padding="md"
-                    onClick={() => setActiveTab('members')}
-                    className="cursor-pointer"
+            {/* More ▾ Overflow Dropdown */}
+            <div className="relative" ref={moreMenuRef}>
+              <button
+                type="button"
+                onClick={() => setMoreOpen((prev) => !prev)}
+                aria-expanded={moreOpen}
+                aria-haspopup="menu"
+                className={`relative inline-flex items-center gap-1.5 rounded-xl px-3 sm:px-3.5 py-2 text-xs sm:text-sm font-medium cursor-pointer whitespace-nowrap transition-colors ${
+                  activeMoreTab
+                    ? 'text-[#0F5C5C]'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                {activeMoreTab && (
+                  <motion.span
+                    layoutId="activeTripTab"
+                    transition={
+                      prefersReduced
+                        ? { duration: 0 }
+                        : { type: 'spring', stiffness: 420, damping: 32 }
+                    }
+                    className="absolute inset-0 rounded-xl bg-white shadow-xs"
+                  />
+                )}
+                <span className="relative z-10">
+                  {activeMoreTab ? `More · ${activeMoreTab.label}` : 'More'}
+                </span>
+                <ChevronDown
+                  className={`relative z-10 h-3.5 w-3.5 transition-transform duration-200 ${
+                    moreOpen ? 'rotate-180' : ''
+                  }`}
+                />
+              </button>
+
+              <AnimatePresence>
+                {moreOpen && (
+                  <motion.div
+                    role="menu"
+                    initial={
+                      prefersReduced
+                        ? { opacity: 1 }
+                        : { opacity: 0, y: -6, scale: 0.96 }
+                    }
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={
+                      prefersReduced
+                        ? { opacity: 0 }
+                        : { opacity: 0, y: -6, scale: 0.96 }
+                    }
+                    transition={
+                      prefersReduced
+                        ? { duration: 0 }
+                        : { type: 'spring', stiffness: 420, damping: 30 }
+                    }
+                    className="origin-top-right sm:origin-top-left absolute right-0 sm:left-0 sm:right-auto mt-2 w-52 rounded-2xl border border-[#E7E5E0] bg-white p-1.5 shadow-xl z-40"
                   >
-                    <span className="text-xs font-medium text-slate-500">Group Size</span>
-                    <p className="mt-1.5 text-2xl font-bold text-slate-900 font-display">
-                      <AnimatedCounter value={members.length} />
-                    </p>
-                    <p className="mt-0.5 text-xs text-slate-500">
-                      {members.filter((m) => m.inviteStatus === 'accepted').length} accepted •{' '}
-                      {openPollsCount} open polls
-                    </p>
-                  </Card>
-                </StaggerItem>
-
-                <StaggerItem>
-                  <Card
-                    interactive
-                    padding="md"
-                    onClick={() => setActiveTab('budget')}
-                    className="cursor-pointer"
-                  >
-                    <span className="text-xs font-medium text-slate-500">Budget Used</span>
-                    <p className="mt-1.5 text-2xl font-bold text-slate-900 font-display">
-                      <AnimatedCounter
-                        value={budgetSummary.spentTotal}
-                        formatter={(v) => formatCurrency(v, trip.currency)}
-                      />
-                    </p>
-                    <div className="mt-2">
-                      <ProgressBar
-                        value={budgetSummary.spentTotal}
-                        max={budgetSummary.totalBudget || 1}
-                        size="sm"
-                        variant={budgetSummary.isOverBudget ? 'danger' : 'primary'}
-                      />
-                    </div>
-                  </Card>
-                </StaggerItem>
-
-                <StaggerItem>
-                  <Card
-                    interactive
-                    padding="md"
-                    onClick={() => setActiveTab('itinerary')}
-                    className="cursor-pointer"
-                  >
-                    <span className="text-xs font-medium text-slate-500">Itinerary Status</span>
-                    <p className="mt-1.5 text-xl font-bold text-slate-900 font-display capitalize">
-                      {itinerary ? itinerary.status : 'Not Generated'}
-                    </p>
-                    <p className="mt-0.5 text-xs text-slate-500">
-                      {itinerary ? `${itinerary.days.length} days planned` : 'Open AI Planner'}
-                    </p>
-                  </Card>
-                </StaggerItem>
-
-                <StaggerItem>
-                  <Card
-                    interactive
-                    padding="md"
-                    onClick={() => setActiveTab('expenses')}
-                    className="cursor-pointer"
-                  >
-                    <span className="text-xs font-medium text-slate-500">Tracked Expenses</span>
-                    <p className="mt-1.5 text-2xl font-bold text-slate-900 font-display">
-                      <AnimatedCounter value={expenses.length} />
-                    </p>
-                    <p className="mt-0.5 text-xs text-slate-500">
-                      {expenses.filter((e) => !e.settled).length} unsettled
-                    </p>
-                  </Card>
-                </StaggerItem>
-              </StaggerContainer>
-
-              {/* Trip Notes + Quick Module Jumps */}
-              <div className="grid lg:grid-cols-3 gap-5">
-                <Card padding="lg" className="lg:col-span-2 space-y-4">
-                  <h3 className="text-base font-semibold text-slate-900 font-display">
-                    Trip Summary &amp; Notes
-                  </h3>
-                  <p className="text-sm text-slate-600 leading-relaxed">
-                    {trip.notes ||
-                      'No trip notes added yet. Click Edit Trip above to add departure instructions, packing checklists, or group guidelines.'}
-                  </p>
-
-                  <div className="grid sm:grid-cols-3 gap-3 pt-2">
-                    <div className="rounded-xl bg-[#FAFAF8] border border-[#ECE9E1] p-3.5">
-                      <p className="text-xs text-slate-500">Shortlisted Places</p>
-                      <p className="mt-1 text-lg font-bold text-slate-900">
-                        <AnimatedCounter value={savedPlaces.length} />
-                      </p>
-                    </div>
-                    <div className="rounded-xl bg-[#FAFAF8] border border-[#ECE9E1] p-3.5">
-                      <p className="text-xs text-slate-500">Shortlisted Hotels</p>
-                      <p className="mt-1 text-lg font-bold text-slate-900">
-                        <AnimatedCounter value={savedHotels.length} />
-                      </p>
-                    </div>
-                    <div className="rounded-xl bg-[#FAFAF8] border border-[#ECE9E1] p-3.5">
-                      <p className="text-xs text-slate-500">Planned Budget</p>
-                      <p className="mt-1 text-lg font-bold text-[#0F5C5C]">
-                        <AnimatedCounter
-                          value={trip.totalBudget}
-                          formatter={(v) => formatCurrency(v, trip.currency)}
-                        />
-                      </p>
-                    </div>
-                  </div>
-                </Card>
-
-                {/* Quick Jump Actions */}
-                <Card padding="lg" className="space-y-3">
-                  <h3 className="text-base font-semibold text-slate-900 font-display">
-                    Jump to Module
-                  </h3>
-                  <div className="space-y-2">
-                    {[
-                      { key: 'places' as TabKey, label: 'Explore Tourist Places', icon: Compass, color: 'text-[#0F5C5C]' },
-                      { key: 'hotels' as TabKey, label: 'Browse & Compare Hotels', icon: BedDouble, color: 'text-[#0F5C5C]' },
-                      { key: 'ai-planner' as TabKey, label: 'AI Weekend Trip Planner', icon: Sparkles, color: 'text-[#D97706]' },
-                      { key: 'weather' as TabKey, label: 'Check Weather & Alerts', icon: CloudSun, color: 'text-sky-600' },
-                      { key: 'expenses' as TabKey, label: 'Split Expenses & Settle', icon: Receipt, color: 'text-emerald-600' },
-                      { key: 'report' as TabKey, label: 'Export PDF Trip Report', icon: FileText, color: 'text-[#0F5C5C]' },
-                    ].map((action) => {
-                      const Icon = action.icon;
+                    {MORE_TABS.map((item) => {
+                      const Icon = item.icon;
+                      const isSelected = activeTab === item.key;
                       return (
                         <button
-                          key={action.key}
+                          key={item.key}
                           type="button"
-                          onClick={() => setActiveTab(action.key)}
-                          className="w-full flex items-center justify-between rounded-xl border border-[#E7E5E0] px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-[#FAFAF8] hover:border-[#0D9488]/40 hover:-translate-y-[1px] active:scale-[0.99] cursor-pointer"
+                          role="menuitem"
+                          onClick={() => {
+                            setActiveTab(item.key);
+                            setMoreOpen(false);
+                          }}
+                          className={`w-full flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs sm:text-sm font-medium cursor-pointer transition-colors ${
+                            isSelected
+                              ? 'bg-teal-50 text-[#0F5C5C]'
+                              : 'text-slate-700 hover:bg-[#FAFAF8] hover:text-slate-900'
+                          }`}
                         >
                           <span className="inline-flex items-center gap-2">
-                            <Icon className={`h-4 w-4 ${action.color}`} />
-                            {action.label}
+                            <Icon className="h-4 w-4 shrink-0" />
+                            {item.label}
                           </span>
+                          {isSelected && <Check className="h-3.5 w-3.5 text-[#0F5C5C]" />}
                         </button>
                       );
                     })}
-                  </div>
-                </Card>
-              </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </div>
+          </nav>
+        </div>
+
+        {/* Active Tab Content wrapped in TabPanelMotion (One-at-a-Time Display) */}
+        <TabPanelMotion tabKey={activeTab}>
+          {activeTab === 'overview' && (
+            <DynamicWorkspaceOverview
+              trip={trip}
+              members={members}
+              budgetCategories={budgetCategories}
+              savedPlaces={savedPlaces}
+              savedHotels={savedHotels}
+              itinerary={itinerary}
+              expenses={expenses}
+              onAddExpense={handleAddExpense}
+              onNavigateTab={navigateToTab}
+            />
           )}
 
           {activeTab === 'budget' && (
@@ -762,19 +916,21 @@ export const TripDetailPage: React.FC = () => {
               budgetCategories={budgetCategories}
               members={members}
               expenses={expenses}
+              workspaceContext={workspaceContext ?? undefined}
               onUpdateTotalBudget={handleUpdateTotalBudget}
               onSaveBudgetCategories={handleSaveBudgetCategories}
               onUpdateMemberContribution={handleUpdateMemberContribution}
             />
           )}
 
-          {activeTab === 'members' && (
+          {activeTab === 'collaboration' && (
             <CollaborationTab
               trip={trip}
               currentUser={user}
               isOrganizer={isOrganizer}
               members={members}
               polls={polls}
+              workspaceContext={workspaceContext ?? undefined}
               onInviteMember={handleInviteMember}
               onRemoveMember={handleRemoveMember}
               onUpdateMemberStatus={handleUpdateMemberStatus}
@@ -784,11 +940,29 @@ export const TripDetailPage: React.FC = () => {
             />
           )}
 
+          {activeTab === 'ai-assistant' && (
+            <AiAssistantTab
+              trip={trip}
+              currentUser={user}
+              members={members}
+              budgetCategories={budgetCategories}
+              savedPlaces={savedPlaces}
+              savedHotels={savedHotels}
+              itinerary={itinerary}
+              workspaceContext={workspaceContext ?? undefined}
+              onAddPlace={handleAddPlace}
+              onAddHotel={handleAddHotel}
+              onAddActivityToItinerary={handleAddActivityToItinerary}
+              onNavigateTab={navigateToTab}
+            />
+          )}
+
           {activeTab === 'places' && (
             <PlacesTab
               trip={trip}
               currentUser={user}
               savedPlaces={savedPlaces}
+              workspaceContext={workspaceContext ?? undefined}
               onAddPlace={handleAddPlace}
               onRemovePlace={handleRemovePlace}
             />
@@ -800,6 +974,7 @@ export const TripDetailPage: React.FC = () => {
               currentUser={user}
               membersCount={members.length}
               savedHotels={savedHotels}
+              workspaceContext={workspaceContext ?? undefined}
               onAddHotel={handleAddHotel}
               onRemoveHotel={handleRemoveHotel}
             />
@@ -813,6 +988,7 @@ export const TripDetailPage: React.FC = () => {
               itinerary={itinerary}
               savedPlaces={savedPlaces}
               savedHotels={savedHotels}
+              workspaceContext={workspaceContext ?? undefined}
               onSaveItinerary={handleSaveItinerary}
               onConfirmItinerary={handleConfirmItinerary}
               onGoToItinerary={() => setActiveTab('itinerary')}
@@ -824,9 +1000,13 @@ export const TripDetailPage: React.FC = () => {
               trip={trip}
               currentUser={user}
               itinerary={itinerary}
+              expenses={expenses}
+              workspaceContext={workspaceContext ?? undefined}
               onSaveItinerary={handleSaveItinerary}
               onConfirmItinerary={handleConfirmItinerary}
+              onLogActivityExpense={handleLogActivityExpense}
               onGoToAiPlanner={() => setActiveTab('ai-planner')}
+              onGoToExpenses={() => setActiveTab('expenses')}
             />
           )}
 
@@ -837,13 +1017,21 @@ export const TripDetailPage: React.FC = () => {
               members={members}
               expenses={expenses}
               budgetCategories={budgetCategories}
+              itinerary={itinerary}
+              workspaceContext={workspaceContext ?? undefined}
               onAddExpense={handleAddExpense}
               onDeleteExpense={handleDeleteExpense}
               onToggleExpenseSettled={handleToggleExpenseSettled}
+              onGoToItinerary={() => setActiveTab('itinerary')}
             />
           )}
 
-          {activeTab === 'weather' && <WeatherTab trip={trip} />}
+          {activeTab === 'weather' && (
+            <WeatherTab
+              trip={trip}
+              workspaceContext={workspaceContext ?? undefined}
+            />
+          )}
 
           {activeTab === 'report' && (
             <ReportTab
@@ -855,6 +1043,7 @@ export const TripDetailPage: React.FC = () => {
               savedPlaces={savedPlaces}
               savedHotels={savedHotels}
               polls={polls}
+              workspaceContext={workspaceContext ?? undefined}
               onUpdateTripStatus={handleUpdateTripStatus}
             />
           )}

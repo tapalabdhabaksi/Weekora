@@ -27,6 +27,7 @@ import {
   generateAiItinerary,
   type GenerateItineraryResponse,
 } from '../../services/apiClient';
+import type { WorkspaceContext } from '../../services/workspaceAssistant';
 import {
   AlertBanner,
   Badge,
@@ -51,6 +52,7 @@ export interface AiPlannerTabProps {
   onSaveItinerary: (itinerary: TripItinerary) => Promise<void>;
   onConfirmItinerary: (itinerary: TripItinerary) => Promise<void>;
   onGoToItinerary: () => void;
+  workspaceContext?: WorkspaceContext;
 }
 
 const PREFERRED_ACTIVITY_OPTIONS = [
@@ -106,22 +108,33 @@ export const AiPlannerTab: React.FC<AiPlannerTabProps> = ({
   onSaveItinerary,
   onConfirmItinerary,
   onGoToItinerary,
+  workspaceContext,
 }) => {
   const prefersReduced = useReducedMotion();
 
-  // Form inputs pre-filled from trip context
-  const [startingLocation, setStartingLocation] = useState(trip.startingPoint);
-  const [destination, setDestination] = useState(trip.destination);
+  const syncedStart = workspaceContext?.startingLocation || trip.startingPoint;
+  const syncedDest =
+    workspaceContext && workspaceContext.destinations.length > 0
+      ? workspaceContext.destinations.join(' → ')
+      : trip.destination;
+  const syncedMembers = workspaceContext?.travelersCount || membersCount || 4;
+  const onboardingInterests = workspaceContext?.unplannedOnboarding?.interests ?? [];
+
+  // Form inputs pre-filled from trip & onboarding context
+  const [startingLocation, setStartingLocation] = useState(syncedStart);
+  const [destination, setDestination] = useState(syncedDest);
   const [totalBudget, setTotalBudget] = useState(String(trip.totalBudget || 15000));
-  const [groupMembers, setGroupMembers] = useState(String(Math.max(1, membersCount || 4)));
+  const [groupMembers, setGroupMembers] = useState(String(Math.max(1, syncedMembers)));
   const [startDate, setStartDate] = useState(trip.startDate);
   const [endDate, setEndDate] = useState(trip.endDate);
   const [purpose, setPurpose] = useState<string>(trip.purpose || 'Friends Trip');
   const [pace, setPace] = useState<ItineraryPace>(itinerary?.preferences.pace ?? 'balanced');
   const [preferredActivities, setPreferredActivities] = useState<string[]>(
-    itinerary?.preferences.interests.length
-      ? itinerary.preferences.interests
-      : ['Sunrise Viewpoints', 'Local Food & Cafes', 'Tea Gardens & Nature']
+    onboardingInterests.length > 0
+      ? onboardingInterests
+      : itinerary?.preferences.interests.length
+        ? itinerary.preferences.interests
+        : ['Sunrise Viewpoints', 'Local Food & Cafes', 'Tea Gardens & Nature']
   );
   const [notes, setNotes] = useState(itinerary?.preferences.notes ?? '');
 
@@ -136,15 +149,18 @@ export const AiPlannerTab: React.FC<AiPlannerTabProps> = ({
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
   useEffect(() => {
-    setStartingLocation(trip.startingPoint);
-    setDestination(trip.destination);
+    setStartingLocation(syncedStart);
+    setDestination(syncedDest);
     setTotalBudget(String(trip.totalBudget || 15000));
-    setGroupMembers(String(Math.max(1, membersCount || 4)));
+    setGroupMembers(String(Math.max(1, syncedMembers)));
     setStartDate(trip.startDate);
     setEndDate(trip.endDate);
     setPurpose(trip.purpose || 'Friends Trip');
+    if (onboardingInterests.length > 0) {
+      setPreferredActivities(onboardingInterests);
+    }
     setGeneratedDraft(null);
-  }, [trip.id, trip.startingPoint, trip.destination, trip.totalBudget, trip.startDate, trip.endDate, trip.purpose, membersCount]);
+  }, [trip.id, syncedStart, syncedDest, trip.totalBudget, trip.startDate, trip.endDate, trip.purpose, syncedMembers]);
 
   useEffect(() => {
     if (!generating) {
@@ -331,7 +347,52 @@ export const AiPlannerTab: React.FC<AiPlannerTabProps> = ({
               Generate a personalized weekend plan factoring in your route, budget, group size, purpose, and {savedPlaces.length} shortlisted places / {savedHotels.length} hotels.
             </p>
           </div>
+          {workspaceContext && workspaceContext.journeyType !== 'standard' && (
+            <Badge variant={workspaceContext.journeyType === 'unplanned' ? 'accent' : 'primary'}>
+              {workspaceContext.journeyType === 'unplanned'
+                ? 'Synced from Unplanned Onboarding'
+                : 'Synced from Planned Onboarding'}
+            </Badge>
+          )}
         </div>
+
+        {/* Synced Onboarding Context Bar */}
+        {workspaceContext && workspaceContext.journeyType !== 'standard' && (
+          <div className="rounded-xl border border-teal-200/70 bg-teal-50/40 px-4 py-3 flex flex-wrap items-center gap-2 text-xs">
+            <span className="font-semibold text-[#0F5C5C]">
+              Onboarding Preferences:
+            </span>
+            {workspaceContext.unplannedOnboarding && (
+              <>
+                <Badge variant="primary" className="capitalize">
+                  {workspaceContext.unplannedOnboarding.budgetTier} Budget
+                </Badge>
+                {workspaceContext.unplannedOnboarding.travelMethods.map((m) => (
+                  <Badge key={m} variant="info">
+                    {m}
+                  </Badge>
+                ))}
+                {workspaceContext.unplannedOnboarding.interests.slice(0, 4).map((int) => (
+                  <Badge key={int} variant="accent">
+                    {int}
+                  </Badge>
+                ))}
+              </>
+            )}
+            {workspaceContext.plannedOnboarding && (
+              <>
+                <Badge variant="primary">
+                  {workspaceContext.travelersCount} Travelers
+                  {workspaceContext.groupType ? ` (${workspaceContext.groupType})` : ''}
+                </Badge>
+                <Badge variant="accent">
+                  {workspaceContext.plannedOnboarding.selectedPlaces.length} Places ·{' '}
+                  {workspaceContext.plannedOnboarding.selectedHotels.length} Hotels
+                </Badge>
+              </>
+            )}
+          </div>
+        )}
 
         <form onSubmit={(e) => void handleGenerate(e)} className="space-y-5">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">

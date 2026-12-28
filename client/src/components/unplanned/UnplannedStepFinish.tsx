@@ -76,9 +76,9 @@ export const UnplannedStepFinish: React.FC<UnplannedStepFinishProps> = ({
             <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-white/15 border border-white/25">
               <CheckCircle2 className="h-8 w-8 text-amber-300" />
             </div>
-            <div className="inline-flex items-center gap-1.5 rounded-full bg-white/15 border border-white/20 px-3 py-1 text-xs font-semibold text-amber-200 mb-3">
+            <div className="inline-flex items-center gap-1.5 rounded-full bg-white/15 border border-white/20 px-3 py-1 text-xs font-semibold text-amber-200 uppercase tracking-wider mb-3">
               <Sparkles className="h-3.5 w-3.5" />
-              Unplanned AI Discovery Complete
+              STEP 12 • FINISH
             </div>
             <h2 className="text-2xl sm:text-3xl font-bold font-display">
               Your Discovery Trip Is Ready!

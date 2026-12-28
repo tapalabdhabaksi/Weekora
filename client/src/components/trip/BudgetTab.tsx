@@ -55,6 +55,7 @@ import {
   Select,
 } from '../ui';
 import { AnimatedCounter, StaggerContainer, StaggerItem } from '../ui/motion';
+import type { WorkspaceContext } from '../../services/workspaceAssistant';
 
 export interface BudgetTabProps {
   trip: Trip;
@@ -63,6 +64,7 @@ export interface BudgetTabProps {
   budgetCategories: BudgetCategory[];
   members: TripMember[];
   expenses: Expense[];
+  workspaceContext?: WorkspaceContext;
   onUpdateTotalBudget: (totalBudget: number) => Promise<void>;
   onSaveBudgetCategories: (
     categories: { category: BudgetCategoryType; allocatedAmount: number }[]
@@ -112,6 +114,7 @@ export const BudgetTab: React.FC<BudgetTabProps> = ({
   budgetCategories,
   members,
   expenses,
+  workspaceContext,
   onUpdateTotalBudget,
   onSaveBudgetCategories,
   onUpdateMemberContribution,
@@ -393,6 +396,107 @@ export const BudgetTab: React.FC<BudgetTabProps> = ({
 
   return (
     <div className="space-y-6">
+      {/* Onboarding Budget Context Card */}
+      {workspaceContext && workspaceContext.journeyType !== 'standard' && (
+        <Card className="border-[#0F5C5C]/25 bg-gradient-to-r from-teal-50/50 via-white to-amber-50/40">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div className="flex items-center gap-2">
+              <Sparkles className="h-4 w-4 text-[#0F5C5C]" />
+              <h3 className="text-sm font-bold text-slate-900 font-display">
+                Onboarding Budget Context
+              </h3>
+              <Badge variant={workspaceContext.journeyType === 'unplanned' ? 'accent' : 'primary'}>
+                {workspaceContext.journeyType === 'unplanned'
+                  ? 'Unplanned AI Discovery'
+                  : 'Planned Trip Onboarding'}
+              </Badge>
+            </div>
+            <span className="text-xs font-semibold text-[#0F5C5C]">
+              Per Person: {formatCurrency(workspaceContext.budgetPerPerson, currency)}
+            </span>
+          </div>
+
+          {workspaceContext.journeyType === 'planned' && workspaceContext.plannedOnboarding && (
+            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
+              {[
+                { label: 'Transportation', value: workspaceContext.plannedOnboarding.budgetCategories.transportation },
+                { label: 'Hotel', value: workspaceContext.plannedOnboarding.budgetCategories.hotel },
+                { label: 'Food & Dining', value: workspaceContext.plannedOnboarding.budgetCategories.food },
+                { label: 'Activities', value: workspaceContext.plannedOnboarding.budgetCategories.activities },
+                { label: 'Local Transport', value: workspaceContext.plannedOnboarding.budgetCategories.localTransport },
+                { label: 'Shopping', value: workspaceContext.plannedOnboarding.budgetCategories.shopping },
+                { label: 'Other', value: workspaceContext.plannedOnboarding.budgetCategories.other },
+              ].map((item) => (
+                <div
+                  key={item.label}
+                  className="rounded-xl border border-[#E7E5E0] bg-white px-2.5 py-2"
+                >
+                  <p className="text-[10px] font-medium text-slate-500 truncate">{item.label}</p>
+                  <p className="text-xs font-bold text-slate-900 mt-0.5">
+                    {formatCurrency(item.value, currency)}
+                  </p>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {workspaceContext.journeyType === 'unplanned' && workspaceContext.unplannedOnboarding && (
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 items-center">
+              <div className="rounded-xl border border-[#E7E5E0] bg-white px-3 py-2">
+                <p className="text-[10px] font-medium text-slate-500">Overall Budget</p>
+                <p className="text-sm font-bold text-slate-900 mt-0.5">
+                  {formatCurrency(workspaceContext.totalBudget, currency)}
+                </p>
+              </div>
+              <div className="rounded-xl border border-[#E7E5E0] bg-white px-3 py-2">
+                <p className="text-[10px] font-medium text-slate-500">Budget Tier</p>
+                <p className="text-sm font-bold text-[#0F5C5C] capitalize mt-0.5">
+                  {workspaceContext.unplannedOnboarding.budgetTier}
+                </p>
+              </div>
+              <div className="rounded-xl border border-[#E7E5E0] bg-white px-3 py-2">
+                <p className="text-[10px] font-medium text-slate-500">Estimated AI Cost</p>
+                <p className="text-sm font-bold text-slate-900 mt-0.5">
+                  {formatCurrency(
+                    workspaceContext.unplannedOnboarding.budgetBreakdown.totalEstimated,
+                    currency
+                  )}
+                </p>
+              </div>
+              <div className="rounded-xl border border-[#E7E5E0] bg-white px-3 py-2">
+                <p className="text-[10px] font-medium text-slate-500">Remaining Estimate</p>
+                <p
+                  className={`text-sm font-bold mt-0.5 ${
+                    workspaceContext.unplannedOnboarding.budgetBreakdown.isOverBudget
+                      ? 'text-rose-600'
+                      : 'text-emerald-700'
+                  }`}
+                >
+                  {workspaceContext.unplannedOnboarding.budgetBreakdown.remaining < 0 ? '-' : ''}
+                  {formatCurrency(
+                    Math.abs(workspaceContext.unplannedOnboarding.budgetBreakdown.remaining),
+                    currency
+                  )}
+                </p>
+              </div>
+              <div className="flex sm:justify-end">
+                <Badge
+                  variant={
+                    workspaceContext.unplannedOnboarding.budgetBreakdown.isOverBudget
+                      ? 'danger'
+                      : 'success'
+                  }
+                >
+                  {workspaceContext.unplannedOnboarding.budgetBreakdown.isOverBudget
+                    ? 'Over Budget'
+                    : 'Within Budget'}
+                </Badge>
+              </div>
+            </div>
+          )}
+        </Card>
+      )}
+
       {/* Top KPI Cards */}
       <StaggerContainer className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Total Budget */}

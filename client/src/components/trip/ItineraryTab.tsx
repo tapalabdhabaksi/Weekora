@@ -7,8 +7,10 @@ import {
 } from 'framer-motion';
 import {
   ArrowDown,
+  ArrowRight,
   ArrowUp,
   CalendarPlus,
+  Check,
   CheckCircle2,
   ChevronDown,
   ChevronsDownUp,
@@ -19,6 +21,7 @@ import {
   Lightbulb,
   MapPin,
   Plus,
+  Receipt,
   Route,
   Sparkles,
   Trash2,
@@ -27,12 +30,14 @@ import {
   BUDGET_CATEGORIES,
   BUDGET_CATEGORY_LABELS,
   type BudgetCategoryType,
+  type Expense,
   type ItineraryActivity,
   type ItineraryDay,
   type Trip,
   type TripItinerary,
   type UserProfile,
 } from '../../types';
+import type { WorkspaceContext } from '../../services/workspaceAssistant';
 import {
   AlertBanner,
   Badge,
@@ -55,6 +60,13 @@ export interface ItineraryTabProps {
   onSaveItinerary: (itinerary: TripItinerary) => Promise<void>;
   onConfirmItinerary: (itinerary: TripItinerary) => Promise<void>;
   onGoToAiPlanner: () => void;
+  workspaceContext?: WorkspaceContext;
+  expenses?: Expense[];
+  onLogActivityExpense?: (
+    activity: ItineraryActivity,
+    dayNumber: number
+  ) => Promise<void>;
+  onGoToExpenses?: () => void;
 }
 
 const CATEGORY_BADGE_VARIANT: Record<BudgetCategoryType, BadgeVariant> = {
@@ -148,12 +160,18 @@ export const ItineraryTab: React.FC<ItineraryTabProps> = ({
   onSaveItinerary,
   onConfirmItinerary,
   onGoToAiPlanner,
+  workspaceContext,
+  expenses = [],
+  onLogActivityExpense,
+  onGoToExpenses,
 }) => {
   const prefersReduced = useReducedMotion();
 
   const [creatingBlank, setCreatingBlank] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [savingEdit, setSavingEdit] = useState(false);
+  const [loggingActId, setLoggingActId] = useState<string | null>(null);
+  const [syncingAll, setSyncingAll] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
@@ -471,6 +489,74 @@ export const ItineraryTab: React.FC<ItineraryTabProps> = ({
     };
   }, [itinerary, localDays, trip.totalBudget]);
 
+  const isActivityLoggedInExpenses = (title: string): boolean => {
+    const needle = title.trim().toLowerCase();
+    if (!needle) return false;
+    return expenses.some((exp) =>
+      exp.description.toLowerCase().includes(needle)
+    );
+  };
+
+  const expenseSyncStats = useMemo(() => {
+    const billable: Array<{ activity: ItineraryActivity; dayNumber: number }> = [];
+    for (const day of localDays) {
+      for (const act of day.activities) {
+        if ((act.estimatedCost || 0) > 0) {
+          billable.push({ activity: act, dayNumber: day.dayNumber });
+        }
+      }
+    }
+    const unlogged = billable.filter(
+      ({ activity }) => !isActivityLoggedInExpenses(activity.title)
+    );
+    return {
+      total: billable.length,
+      logged: billable.length - unlogged.length,
+      unlogged,
+    };
+  }, [localDays, expenses]);
+
+  const handleLogSingleActivity = async (
+    activity: ItineraryActivity,
+    dayNumber: number
+  ) => {
+    if (!onLogActivityExpense) return;
+    setLoggingActId(activity.id);
+    setErrorMsg(null);
+    try {
+      await onLogActivityExpense(activity, dayNumber);
+      setSuccessMsg(`Logged "${activity.title}" to Trip Expenses.`);
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error ? err.message : 'Failed to log activity expense.'
+      );
+    } finally {
+      setLoggingActId(null);
+    }
+  };
+
+  const handleSyncAllToExpenses = async () => {
+    if (!onLogActivityExpense || expenseSyncStats.unlogged.length === 0) return;
+    setSyncingAll(true);
+    setErrorMsg(null);
+    try {
+      for (const item of expenseSyncStats.unlogged) {
+        await onLogActivityExpense(item.activity, item.dayNumber);
+      }
+      setSuccessMsg(
+        `Synced ${expenseSyncStats.unlogged.length} itinerary cost ${
+          expenseSyncStats.unlogged.length === 1 ? 'item' : 'items'
+        } to Trip Expenses.`
+      );
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error ? err.message : 'Failed to sync itinerary expenses.'
+      );
+    } finally {
+      setSyncingAll(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       {errorMsg && (
@@ -487,6 +573,36 @@ export const ItineraryTab: React.FC<ItineraryTabProps> = ({
         <AlertBanner variant="success" onDismiss={() => setSuccessMsg(null)}>
           {successMsg}
         </AlertBanner>
+      )}
+
+      {workspaceContext && workspaceContext.journeyType !== 'standard' && (
+        <div className="rounded-xl border border-teal-200/80 bg-teal-50/45 px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge
+              variant={
+                workspaceContext.journeyType === 'unplanned'
+                  ? 'accent'
+                  : 'primary'
+              }
+            >
+              {workspaceContext.journeyType === 'unplanned'
+                ? 'Synced from Unplanned Multi-Stop Journey'
+                : 'Synced from Planned Onboarding'}
+            </Badge>
+            {workspaceContext.unplannedOnboarding &&
+              workspaceContext.unplannedOnboarding.stops.length > 0 && (
+                <span className="font-semibold text-slate-800 inline-flex items-center gap-1.5">
+                  <Route className="h-3.5 w-3.5 text-[#0F5C5C]" />
+                  {workspaceContext.unplannedOnboarding.stops
+                    .map((s) => `${s.name} (${s.nights}N)`)
+                    .join(' → ')}
+                </span>
+              )}
+          </div>
+          <span className="text-slate-600">
+            {workspaceContext.durationDays} Days / {workspaceContext.durationNights} Nights
+          </span>
+        </div>
       )}
 
       {!itinerary ? (
@@ -654,6 +770,54 @@ export const ItineraryTab: React.FC<ItineraryTabProps> = ({
                     : `Within budget (${formatCurrency(Math.max(0, budgetComparison.diff), trip.currency)} remaining)`
                 }
               />
+
+              {/* Itinerary <-> Expenses Sync Strip */}
+              {(onLogActivityExpense || onGoToExpenses) &&
+                expenseSyncStats.total > 0 && (
+                  <div className="pt-2.5 mt-2 border-t border-[#E7E5E0] flex flex-wrap items-center justify-between gap-2.5 text-xs">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Receipt className="h-4 w-4 text-[#0F5C5C]" />
+                      <span className="font-medium text-slate-700">
+                        Expenses Sync:
+                      </span>
+                      <Badge
+                        variant={
+                          expenseSyncStats.unlogged.length === 0
+                            ? 'success'
+                            : 'info'
+                        }
+                      >
+                        {expenseSyncStats.logged} of {expenseSyncStats.total}{' '}
+                        cost items logged
+                      </Badge>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      {onLogActivityExpense &&
+                        expenseSyncStats.unlogged.length > 0 && (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            loading={syncingAll}
+                            onClick={() => void handleSyncAllToExpenses()}
+                            leftIcon={<Plus className="h-3.5 w-3.5" />}
+                          >
+                            Sync All to Expenses ({expenseSyncStats.unlogged.length})
+                          </Button>
+                        )}
+                      {onGoToExpenses && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={onGoToExpenses}
+                          rightIcon={<ArrowRight className="h-3.5 w-3.5" />}
+                        >
+                          View in Expenses
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                )}
             </div>
           </Card>
 
@@ -805,6 +969,37 @@ export const ItineraryTab: React.FC<ItineraryTabProps> = ({
                                                 trip.currency
                                               )}
                                             </span>
+                                            {(activity.estimatedCost || 0) > 0 &&
+                                              (isActivityLoggedInExpenses(
+                                                activity.title
+                                              ) ? (
+                                                <Badge
+                                                  variant="success"
+                                                  className="text-[11px]"
+                                                >
+                                                  <Check className="h-3 w-3" />
+                                                  Logged in Expenses
+                                                </Badge>
+                                              ) : onLogActivityExpense ? (
+                                                <button
+                                                  type="button"
+                                                  disabled={
+                                                    loggingActId === activity.id
+                                                  }
+                                                  onClick={() =>
+                                                    void handleLogSingleActivity(
+                                                      activity,
+                                                      day.dayNumber
+                                                    )
+                                                  }
+                                                  className="inline-flex items-center gap-1 rounded-full border border-teal-200 bg-teal-50/70 px-2.5 py-0.5 text-[11px] font-semibold text-[#0F5C5C] hover:bg-[#0F5C5C] hover:text-white transition-colors cursor-pointer disabled:opacity-50"
+                                                >
+                                                  <Plus className="h-3 w-3" />
+                                                  {loggingActId === activity.id
+                                                    ? 'Logging...'
+                                                    : 'Log to Expenses'}
+                                                </button>
+                                              ) : null)}
                                           </div>
 
                                           <h5 className="text-sm font-semibold text-slate-900">

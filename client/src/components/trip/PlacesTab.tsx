@@ -14,6 +14,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import type { SavedPlace, Trip, UserProfile } from '../../types';
+import type { WorkspaceContext } from '../../services/workspaceAssistant';
 import {
   searchPlaces,
   type DiscoveredPlace,
@@ -39,6 +40,7 @@ export interface PlacesTabProps {
   savedPlaces: SavedPlace[];
   onAddPlace: (place: Omit<SavedPlace, 'id' | 'createdAt'>) => Promise<void>;
   onRemovePlace: (placeId: string) => Promise<void>;
+  workspaceContext?: WorkspaceContext;
 }
 
 const QUICK_DESTINATIONS = [
@@ -85,11 +87,15 @@ export const PlacesTab: React.FC<PlacesTabProps> = ({
   savedPlaces,
   onAddPlace,
   onRemovePlace,
+  workspaceContext,
 }) => {
   const prefersReduced = useReducedMotion();
 
-  const [placeQuery, setPlaceQuery] = useState(trip.destination);
-  const [originQuery, setOriginQuery] = useState(trip.startingPoint);
+  const initialDest = workspaceContext?.destinations[0] || trip.destination;
+  const initialOrigin = workspaceContext?.startingLocation || trip.startingPoint;
+
+  const [placeQuery, setPlaceQuery] = useState(initialDest);
+  const [originQuery, setOriginQuery] = useState(initialOrigin);
   const [places, setPlaces] = useState<DiscoveredPlace[]>([]);
   const [searchKey, setSearchKey] = useState(0);
   const [source, setSource] = useState<'google_maps' | 'demo' | null>(null);
@@ -112,9 +118,9 @@ export const PlacesTab: React.FC<PlacesTabProps> = ({
   );
 
   useEffect(() => {
-    setPlaceQuery(trip.destination);
-    setOriginQuery(trip.startingPoint);
-  }, [trip.id, trip.destination, trip.startingPoint]);
+    setPlaceQuery(initialDest);
+    setOriginQuery(initialOrigin);
+  }, [trip.id, initialDest, initialOrigin]);
 
   const runSearch = useCallback(async (queryToUse: string, originToUse: string) => {
     if (!queryToUse.trim()) {
@@ -139,8 +145,8 @@ export const PlacesTab: React.FC<PlacesTabProps> = ({
   }, []);
 
   useEffect(() => {
-    void runSearch(trip.destination, trip.startingPoint);
-  }, [trip.id, trip.destination, trip.startingPoint, runSearch]);
+    void runSearch(initialDest, initialOrigin);
+  }, [trip.id, initialDest, initialOrigin, runSearch]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -249,7 +255,46 @@ export const PlacesTab: React.FC<PlacesTabProps> = ({
               Explore top weekend spots, inspect map pins &amp; travel distance, and shortlist places for your AI Trip Planner.
             </p>
           </div>
+          {workspaceContext && workspaceContext.journeyType !== 'standard' && (
+            <Badge variant={workspaceContext.journeyType === 'unplanned' ? 'accent' : 'primary'}>
+              {workspaceContext.journeyType === 'planned'
+                ? `Synced from Planned Onboarding (${workspaceContext.plannedOnboarding?.selectedPlaces.length ?? savedPlaces.length} places)`
+                : `Synced from Unplanned Journey (${
+                    Object.values(
+                      workspaceContext.unplannedOnboarding?.selectedRestaurants ?? {}
+                    ).flat().length
+                  } restaurants · ${savedPlaces.length} places)`}
+            </Badge>
+          )}
         </div>
+
+        {/* Multi-Stop Quick Switcher (when onboarding selected multiple destinations) */}
+        {workspaceContext && workspaceContext.destinations.length > 1 && (
+          <div className="flex flex-wrap items-center gap-2 rounded-xl border border-teal-200/70 bg-teal-50/40 px-3.5 py-2.5">
+            <span className="text-xs font-semibold text-[#0F5C5C] mr-1">
+              Your Selected Stops:
+            </span>
+            {workspaceContext.destinations.map((stopName) => {
+              const active =
+                placeQuery.trim().toLowerCase() === stopName.toLowerCase();
+              return (
+                <motion.button
+                  key={stopName}
+                  type="button"
+                  whileTap={prefersReduced ? undefined : { scale: 0.95 }}
+                  onClick={() => handleQuickDestination(stopName)}
+                  className={`rounded-full border px-3 py-1 text-xs font-semibold transition-colors cursor-pointer ${
+                    active
+                      ? 'border-[#0F5C5C] bg-[#0F5C5C] text-white shadow-xs'
+                      : 'border-teal-200 bg-white text-[#0F5C5C] hover:bg-teal-50'
+                  }`}
+                >
+                  {stopName}
+                </motion.button>
+              );
+            })}
+          </div>
+        )}
 
         {/* Quick-Explore Destination Chips */}
         <div className="flex flex-wrap items-center gap-2">

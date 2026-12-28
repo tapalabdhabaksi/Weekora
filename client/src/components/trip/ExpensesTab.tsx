@@ -2,6 +2,7 @@ import React, { useCallback, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowRight,
+  CalendarDays,
   Check,
   CheckCircle2,
   Plus,
@@ -22,6 +23,7 @@ import {
   type Settlement,
   type SplitType,
   type Trip,
+  type TripItinerary,
   type TripMember,
   type UserProfile,
 } from '../../types';
@@ -44,6 +46,7 @@ import {
   Select,
 } from '../ui';
 import { AnimatedCounter, StaggerContainer, StaggerItem } from '../ui/motion';
+import type { WorkspaceContext } from '../../services/workspaceAssistant';
 
 export interface ExpensesTabProps {
   trip: Trip;
@@ -51,6 +54,9 @@ export interface ExpensesTabProps {
   members: TripMember[];
   expenses: Expense[];
   budgetCategories: BudgetCategory[];
+  workspaceContext?: WorkspaceContext;
+  itinerary?: TripItinerary | null;
+  onGoToItinerary?: () => void;
   onAddExpense: (expense: Omit<Expense, 'id' | 'createdAt'>) => Promise<void>;
   onDeleteExpense: (expenseId: string) => Promise<void>;
   onToggleExpenseSettled?: (expenseId: string, settled: boolean) => Promise<void>;
@@ -84,6 +90,9 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({
   members,
   expenses,
   budgetCategories,
+  workspaceContext,
+  itinerary,
+  onGoToItinerary,
   onAddExpense,
   onDeleteExpense,
   onToggleExpenseSettled,
@@ -97,6 +106,9 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [togglingSettledId, setTogglingSettledId] = useState<string | null>(null);
   const [settlingKey, setSettlingKey] = useState<string | null>(null);
+  const [quickLoggingKey, setQuickLoggingKey] = useState<string | null>(null);
+  const [loggingItineraryId, setLoggingItineraryId] = useState<string | null>(null);
+  const [loggingAllItinerary, setLoggingAllItinerary] = useState(false);
 
   const formatCurr = useCallback(
     (val: number) => formatCurrency(Math.round(val), currency),
@@ -338,6 +350,217 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({
   const avgPerMember =
     members.length > 0 ? roundCurrency(budgetSummary.spentTotal / members.length) : 0;
 
+  const quickOnboardingExpenses = useMemo(() => {
+    if (!workspaceContext || workspaceContext.journeyType === 'standard') return [];
+    const items: Array<{
+      key: string;
+      label: string;
+      description: string;
+      amount: number;
+      category: BudgetCategoryType;
+    }> = [];
+
+    if (workspaceContext.journeyType === 'unplanned' && workspaceContext.unplannedOnboarding) {
+      const b = workspaceContext.unplannedOnboarding.budgetBreakdown;
+      if (b.hotel > 0) {
+        items.push({
+          key: 'hotel',
+          label: 'Hotel Stay',
+          description: 'Estimated Hotel / Accommodation (from Onboarding)',
+          amount: b.hotel,
+          category: 'accommodation',
+        });
+      }
+      if (b.transportation > 0) {
+        items.push({
+          key: 'transport',
+          label: 'Transport',
+          description: 'Estimated Transportation (from Onboarding)',
+          amount: b.transportation,
+          category: 'transport',
+        });
+      }
+      if (b.food > 0) {
+        items.push({
+          key: 'food',
+          label: 'Food Estimate',
+          description: 'Estimated Food & Dining (from Onboarding)',
+          amount: b.food,
+          category: 'food',
+        });
+      }
+      if (b.activities > 0) {
+        items.push({
+          key: 'activities',
+          label: 'Activities',
+          description: 'Estimated Activities & Attractions (from Onboarding)',
+          amount: b.activities,
+          category: 'activities',
+        });
+      }
+    } else if (workspaceContext.journeyType === 'planned' && workspaceContext.plannedOnboarding) {
+      const c = workspaceContext.plannedOnboarding.budgetCategories;
+      if (c.hotel > 0) {
+        items.push({
+          key: 'hotel',
+          label: 'Hotel Stay',
+          description: 'Planned Hotel Budget (from Onboarding)',
+          amount: c.hotel,
+          category: 'accommodation',
+        });
+      }
+      if (c.transportation > 0) {
+        items.push({
+          key: 'transport',
+          label: 'Transport',
+          description: 'Planned Transportation Budget (from Onboarding)',
+          amount: c.transportation,
+          category: 'transport',
+        });
+      }
+      if (c.food > 0) {
+        items.push({
+          key: 'food',
+          label: 'Food Estimate',
+          description: 'Planned Food & Dining Budget (from Onboarding)',
+          amount: c.food,
+          category: 'food',
+        });
+      }
+      if (c.activities > 0) {
+        items.push({
+          key: 'activities',
+          label: 'Activities',
+          description: 'Planned Activities Budget (from Onboarding)',
+          amount: c.activities,
+          category: 'activities',
+        });
+      }
+    }
+
+    return items;
+  }, [workspaceContext]);
+
+  const handleQuickLogOnboardingExpense = async (item: {
+    key: string;
+    description: string;
+    amount: number;
+    category: BudgetCategoryType;
+  }) => {
+    const payer = members.find((m) => m.id === defaultPayerId) ?? members[0];
+    if (!payer || members.length === 0) return;
+
+    setQuickLoggingKey(item.key);
+    try {
+      await onAddExpense({
+        tripId: trip.id,
+        description: item.description,
+        amount: roundCurrency(item.amount),
+        category: item.category,
+        date: getTodayDateString(),
+        paidByMemberId: payer.id,
+        paidByName: payer.name,
+        paymentMethod: 'UPI',
+        paymentReference: 'Onboarding Estimate',
+        splitType: 'equal',
+        splits: calculateEqualSplits(item.amount, members),
+      });
+    } finally {
+      setQuickLoggingKey(null);
+    }
+  };
+
+  const itineraryCostItems = useMemo(() => {
+    if (!itinerary || itinerary.days.length === 0) return [];
+    const normalizedDescriptions = expenses.map((e) => e.description.toLowerCase());
+    const items: Array<{
+      id: string;
+      dayNumber: number;
+      dayTheme: string;
+      date: string;
+      title: string;
+      category: BudgetCategoryType;
+      estimatedCost: number;
+      isLogged: boolean;
+    }> = [];
+
+    for (const day of itinerary.days) {
+      for (const act of day.activities) {
+        if (act.estimatedCost <= 0) continue;
+        const needle = act.title.trim().toLowerCase();
+        const isLogged =
+          needle.length > 0 && normalizedDescriptions.some((desc) => desc.includes(needle));
+        items.push({
+          id: `${day.dayNumber}-${act.id}`,
+          dayNumber: day.dayNumber,
+          dayTheme: day.theme,
+          date: day.date || getTodayDateString(),
+          title: act.title,
+          category: act.category,
+          estimatedCost: roundCurrency(act.estimatedCost),
+          isLogged,
+        });
+      }
+    }
+
+    return items;
+  }, [itinerary, expenses]);
+
+  const unloggedItineraryItems = useMemo(
+    () => itineraryCostItems.filter((item) => !item.isLogged),
+    [itineraryCostItems]
+  );
+
+  const handleLogItineraryItem = async (item: (typeof itineraryCostItems)[number]) => {
+    const payer = members.find((m) => m.id === defaultPayerId) ?? members[0];
+    if (!payer || members.length === 0) return;
+
+    setLoggingItineraryId(item.id);
+    try {
+      await onAddExpense({
+        tripId: trip.id,
+        description: `Day ${item.dayNumber}: ${item.title}`,
+        amount: item.estimatedCost,
+        category: item.category,
+        date: item.date || getTodayDateString(),
+        paidByMemberId: payer.id,
+        paidByName: payer.name,
+        paymentMethod: 'UPI',
+        paymentReference: `Itinerary Day ${item.dayNumber}`,
+        splitType: 'equal',
+        splits: calculateEqualSplits(item.estimatedCost, members),
+      });
+    } finally {
+      setLoggingItineraryId(null);
+    }
+  };
+
+  const handleLogAllUnloggedItinerary = async () => {
+    const payer = members.find((m) => m.id === defaultPayerId) ?? members[0];
+    if (!payer || members.length === 0 || unloggedItineraryItems.length === 0) return;
+
+    setLoggingAllItinerary(true);
+    try {
+      for (const item of unloggedItineraryItems) {
+        await onAddExpense({
+          tripId: trip.id,
+          description: `Day ${item.dayNumber}: ${item.title}`,
+          amount: item.estimatedCost,
+          category: item.category,
+          date: item.date || getTodayDateString(),
+          paidByMemberId: payer.id,
+          paidByName: payer.name,
+          paymentMethod: 'UPI',
+          paymentReference: `Itinerary Day ${item.dayNumber}`,
+          splitType: 'equal',
+          splits: calculateEqualSplits(item.estimatedCost, members),
+        });
+      }
+    } finally {
+      setLoggingAllItinerary(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       {/* Header & KPI Strip */}
@@ -358,6 +581,134 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({
           Record Expense
         </Button>
       </div>
+
+      {/* From Your Trip Itinerary Quick-Sync Card */}
+      {itinerary && itinerary.days.length > 0 && itineraryCostItems.length > 0 && (
+        <Card className="border-[#0F5C5C]/25 bg-gradient-to-r from-[#FAFAF8] via-white to-teal-50/35">
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-3.5">
+            <div>
+              <div className="flex items-center gap-2 flex-wrap">
+                <CalendarDays className="h-4 w-4 text-[#0F5C5C]" />
+                <h3 className="text-sm font-bold text-slate-900 font-display">
+                  From Your Trip Itinerary
+                </h3>
+                <Badge
+                  variant={unloggedItineraryItems.length === 0 ? 'success' : 'primary'}
+                >
+                  {itineraryCostItems.length - unloggedItineraryItems.length} of{' '}
+                  {itineraryCostItems.length} itinerary costs logged
+                </Badge>
+              </div>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Sync planned itinerary activities directly into your shared expense ledger with
+                equal splits across all {members.length}{' '}
+                {members.length === 1 ? 'member' : 'members'}.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {unloggedItineraryItems.length > 0 && members.length > 0 && (
+                <Button
+                  size="sm"
+                  loading={loggingAllItinerary}
+                  onClick={handleLogAllUnloggedItinerary}
+                  leftIcon={<Plus className="h-3.5 w-3.5" />}
+                >
+                  Log All Unlogged ({unloggedItineraryItems.length})
+                </Button>
+              )}
+              {onGoToItinerary && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={onGoToItinerary}
+                  rightIcon={<ArrowRight className="h-3.5 w-3.5" />}
+                >
+                  Open Itinerary
+                </Button>
+              )}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+            {itineraryCostItems.map((item) => (
+              <div
+                key={item.id}
+                className={`flex items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-xs ${
+                  item.isLogged
+                    ? 'border-emerald-200/80 bg-emerald-50/40'
+                    : 'border-[#ECE9E1] bg-white'
+                }`}
+              >
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <Badge variant="default" className="text-[10px] py-0 px-1.5">
+                      Day {item.dayNumber}
+                    </Badge>
+                    <span className="font-semibold text-slate-900 truncate">
+                      {item.title}
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-slate-500 mt-0.5 truncate">
+                    {BUDGET_CATEGORY_LABELS[item.category]} • {item.dayTheme}
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-2.5 shrink-0">
+                  <span className="font-bold text-slate-900">
+                    {formatCurrency(item.estimatedCost, currency)}
+                  </span>
+                  {item.isLogged ? (
+                    <Badge variant="success" className="text-[10px]">
+                      <Check className="h-3 w-3" />
+                      Logged
+                    </Badge>
+                  ) : (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={members.length === 0 || loggingAllItinerary}
+                      loading={loggingItineraryId === item.id}
+                      onClick={() => handleLogItineraryItem(item)}
+                      leftIcon={<Plus className="h-3 w-3 text-[#0F5C5C]" />}
+                    >
+                      Log
+                    </Button>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
+
+      {/* Quick-Log Estimated Onboarding Expenses Strip */}
+      {quickOnboardingExpenses.length > 0 && members.length > 0 && (
+        <Card padding="sm" className="border-[#0F5C5C]/25 bg-teal-50/35">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+            <span className="text-xs font-bold text-[#0F5C5C]">
+              Quick-Log Estimated Onboarding Expenses (Equal Split across {members.length}{' '}
+              {members.length === 1 ? 'member' : 'members'})
+            </span>
+            <Badge variant="primary">1-Click Record</Badge>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {quickOnboardingExpenses.map((item) => (
+              <Button
+                key={item.key}
+                size="sm"
+                variant="outline"
+                loading={quickLoggingKey === item.key}
+                onClick={() => handleQuickLogOnboardingExpense(item)}
+                leftIcon={<Plus className="h-3.5 w-3.5 text-[#0F5C5C]" />}
+                className="bg-white"
+              >
+                Log {item.label} ({formatCurrency(item.amount, currency)})
+              </Button>
+            ))}
+          </div>
+        </Card>
+      )}
 
       <StaggerContainer className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <StaggerItem>

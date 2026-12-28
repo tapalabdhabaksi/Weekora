@@ -37,6 +37,8 @@ import {
   Select,
 } from '../ui';
 import { StaggerContainer, StaggerItem } from '../ui/motion';
+import type { WorkspaceContext } from '../../services/workspaceAssistant';
+import { TripVotingSection } from './TripVotingSection';
 
 export interface CollaborationTabProps {
   trip: Trip;
@@ -44,6 +46,7 @@ export interface CollaborationTabProps {
   isOrganizer: boolean;
   members: TripMember[];
   polls: TripPoll[];
+  workspaceContext?: WorkspaceContext;
   onInviteMember: (member: {
     name: string;
     email: string;
@@ -115,6 +118,7 @@ export const CollaborationTab: React.FC<CollaborationTabProps> = ({
   isOrganizer,
   members,
   polls,
+  workspaceContext,
   onInviteMember,
   onRemoveMember,
   onUpdateMemberStatus,
@@ -324,6 +328,80 @@ export const CollaborationTab: React.FC<CollaborationTabProps> = ({
 
   return (
     <div className="space-y-6">
+      {/* Onboarding Group Profile Bar */}
+      {workspaceContext && workspaceContext.journeyType !== 'standard' && (
+        <Card className="border-[#0F5C5C]/25 bg-gradient-to-r from-teal-50/50 via-white to-amber-50/35">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div className="flex items-center gap-2">
+              <Users className="h-4 w-4 text-[#0F5C5C]" />
+              <h3 className="text-sm font-bold text-slate-900 font-display">
+                Onboarding Group Profile
+              </h3>
+              <Badge variant={workspaceContext.journeyType === 'unplanned' ? 'accent' : 'primary'}>
+                {workspaceContext.journeyType === 'unplanned'
+                  ? 'Unplanned AI Discovery'
+                  : 'Planned Trip'}
+              </Badge>
+            </div>
+            <span className="text-xs font-semibold text-[#0F5C5C]">
+              Budget / Person: {formatCurrency(workspaceContext.budgetPerPerson, currency)}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+            <div className="rounded-xl border border-[#E7E5E0] bg-white px-3 py-2">
+              <p className="text-[10px] text-slate-500">Group Type</p>
+              <p className="font-bold text-slate-900 mt-0.5">
+                {workspaceContext.groupType || 'Group'}
+              </p>
+            </div>
+            <div className="rounded-xl border border-[#E7E5E0] bg-white px-3 py-2">
+              <p className="text-[10px] text-slate-500">Adults</p>
+              <p className="font-bold text-slate-900 mt-0.5">
+                {workspaceContext.adults ?? workspaceContext.travelersCount}
+              </p>
+            </div>
+            <div className="rounded-xl border border-[#E7E5E0] bg-white px-3 py-2">
+              <p className="text-[10px] text-slate-500">Children</p>
+              <p className="font-bold text-slate-900 mt-0.5">
+                {workspaceContext.children ?? 0}
+              </p>
+            </div>
+            <div className="rounded-xl border border-[#E7E5E0] bg-white px-3 py-2">
+              <p className="text-[10px] text-slate-500">Total Travelers</p>
+              <p className="font-bold text-[#0F5C5C] mt-0.5">
+                {workspaceContext.travelersCount}
+              </p>
+            </div>
+          </div>
+
+          {workspaceContext.unplannedOnboarding && (
+            <div className="mt-3 pt-3 border-t border-[#ECE9E1] flex flex-wrap items-center gap-4 text-xs">
+              {workspaceContext.unplannedOnboarding.travelMethods.length > 0 && (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-slate-500 font-medium">Transport:</span>
+                  {workspaceContext.unplannedOnboarding.travelMethods.map((m) => (
+                    <Badge key={m} variant="accent">
+                      {m}
+                    </Badge>
+                  ))}
+                </div>
+              )}
+              {workspaceContext.unplannedOnboarding.interests.length > 0 && (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-slate-500 font-medium">Interests:</span>
+                  {workspaceContext.unplannedOnboarding.interests.slice(0, 6).map((i) => (
+                    <Badge key={i} variant="primary">
+                      {i}
+                    </Badge>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+        </Card>
+      )}
+
       {/* Members & Invite Section */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Invite Code Card */}
@@ -549,6 +627,15 @@ export const CollaborationTab: React.FC<CollaborationTabProps> = ({
           </div>
         </Card>
       </div>
+
+      {/* Trip Voting Section (Local Demo) */}
+      <TripVotingSection
+        trip={trip}
+        members={members}
+        currentUser={currentUser}
+        isOrganizer={isOrganizer}
+        destinations={workspaceContext?.destinations}
+      />
 
       {/* Equal vs Custom Contribution Calculator (Module 3) */}
       <Card>

@@ -8,6 +8,7 @@ import {
   CalendarRange,
   Check,
   CheckCircle2,
+  CloudSun,
   Compass,
   Heart,
   MapPin,
@@ -15,6 +16,7 @@ import {
   Route,
   Sparkles,
   Users,
+  UtensilsCrossed,
   Wallet,
 } from 'lucide-react';
 import { Badge } from '../components/ui';
@@ -22,12 +24,14 @@ import { UnplannedStepAiPlan } from '../components/unplanned/UnplannedStepAiPlan
 import { UnplannedStepBudget } from '../components/unplanned/UnplannedStepBudget';
 import { UnplannedStepDestinations } from '../components/unplanned/UnplannedStepDestinations';
 import { UnplannedStepFinish } from '../components/unplanned/UnplannedStepFinish';
+import { UnplannedStepFood } from '../components/unplanned/UnplannedStepFood';
 import { UnplannedStepInterests } from '../components/unplanned/UnplannedStepInterests';
 import { UnplannedStepItinerary } from '../components/unplanned/UnplannedStepItinerary';
 import { UnplannedStepLocation } from '../components/unplanned/UnplannedStepLocation';
 import { UnplannedStepMembers } from '../components/unplanned/UnplannedStepMembers';
-import { UnplannedStepStaysFood } from '../components/unplanned/UnplannedStepStaysFood';
+import { UnplannedStepStays } from '../components/unplanned/UnplannedStepStays';
 import { UnplannedStepTransport } from '../components/unplanned/UnplannedStepTransport';
+import { UnplannedStepWeather } from '../components/unplanned/UnplannedStepWeather';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import * as dataService from '../services/dataService';
@@ -59,9 +63,11 @@ const STEPS = [
   { id: 5, label: 'Location', icon: Navigation },
   { id: 6, label: 'Destinations', icon: Compass },
   { id: 7, label: 'Journey', icon: CalendarRange },
-  { id: 8, label: 'Stays & Food', icon: BedDouble },
-  { id: 9, label: 'AI Plan', icon: Sparkles },
-  { id: 10, label: 'Finish', icon: CheckCircle2 },
+  { id: 8, label: 'Stays', icon: BedDouble },
+  { id: 9, label: 'Food', icon: UtensilsCrossed },
+  { id: 10, label: 'Weather', icon: CloudSun },
+  { id: 11, label: 'AI Plan', icon: Sparkles },
+  { id: 12, label: 'Finish', icon: CheckCircle2 },
 ] as const;
 
 function mapGroupAndInterestsToPurpose(groupType: string, interests: string[]): TripPurpose {
@@ -614,35 +620,52 @@ export const UnplannedOnboardingPage: React.FC = () => {
             )}
 
             {step === 8 && (
-              <UnplannedStepStaysFood
+              <UnplannedStepStays
                 stops={state.stops}
                 currency={state.currency as OnboardingCurrency}
                 selectedHotels={state.selectedHotels}
-                selectedRestaurants={state.selectedRestaurants}
                 skippedHotels={state.skippedHotels}
                 onSelectHotel={handleSelectHotel}
                 onSkipHotel={handleSkipHotel}
-                onToggleRestaurant={handleToggleRestaurant}
                 onBack={() => goToStep(7)}
                 onNext={() => goToStep(9)}
               />
             )}
 
             {step === 9 && (
-              <UnplannedStepAiPlan
-                state={state}
-                breakdown={breakdown}
+              <UnplannedStepFood
+                stops={state.stops}
+                currency={state.currency as OnboardingCurrency}
+                selectedRestaurants={state.selectedRestaurants}
+                onToggleRestaurant={handleToggleRestaurant}
                 onBack={() => goToStep(8)}
                 onNext={() => goToStep(10)}
               />
             )}
 
             {step === 10 && (
+              <UnplannedStepWeather
+                stops={state.stops}
+                onBack={() => goToStep(9)}
+                onNext={() => goToStep(11)}
+              />
+            )}
+
+            {step === 11 && (
+              <UnplannedStepAiPlan
+                state={state}
+                breakdown={breakdown}
+                onBack={() => goToStep(10)}
+                onNext={() => goToStep(12)}
+              />
+            )}
+
+            {step === 12 && (
               <UnplannedStepFinish
                 state={state}
                 breakdown={breakdown}
                 submitting={submitting}
-                onBack={() => goToStep(9)}
+                onBack={() => goToStep(11)}
                 onGoDashboard={handleGoDashboard}
               />
             )}

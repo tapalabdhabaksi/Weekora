@@ -17,6 +17,7 @@ import {
   calculateMemberBalances,
   calculateSettlements,
 } from './calculations';
+import type { WorkspaceContext } from '../services/workspaceAssistant';
 
 export interface TripReportData {
   trip: Trip;
@@ -27,6 +28,7 @@ export interface TripReportData {
   savedPlaces: SavedPlace[];
   savedHotels: SavedHotel[];
   polls: TripPoll[];
+  workspaceContext?: WorkspaceContext;
 }
 
 const TEAL_PRIMARY: [number, number, number] = [15, 92, 92]; // #0F5C5C
@@ -89,6 +91,7 @@ export function generateTripReportPDF(data: TripReportData): string {
     savedPlaces,
     savedHotels,
     polls,
+    workspaceContext,
   } = data;
 
   const currency = trip.currency || 'INR';
@@ -186,6 +189,61 @@ export function generateTripReportPDF(data: TripReportData): string {
   });
 
   y += 27;
+
+  /* ------------------------------------------------------------------------ */
+  /* Onboarding Preferences & Journey Mode (when available)                   */
+  /* ------------------------------------------------------------------------ */
+  if (workspaceContext && workspaceContext.journeyType !== 'standard') {
+    y = drawSectionHeading(doc, 'Onboarding Preferences & Journey Mode', y);
+
+    const journeyLabel =
+      workspaceContext.journeyType === 'unplanned'
+        ? 'Unplanned AI Discovery Journey'
+        : 'Planned Trip Journey';
+    const routeText = `${workspaceContext.startingLocation} -> ${workspaceContext.destinations.join(' -> ')}`;
+    const travelersText = `${workspaceContext.groupType || 'Group'} (${workspaceContext.adults ?? workspaceContext.travelersCount} Adults${
+      (workspaceContext.children ?? 0) > 0 ? `, ${workspaceContext.children} Children` : ''
+    })`;
+
+    const prefRows: string[][] = [
+      ['Journey Mode', journeyLabel],
+      ['Route', routeText],
+      ['Travelers Breakdown', travelersText],
+      ['Budget Per Person', formatPdfCurrency(workspaceContext.budgetPerPerson, currency)],
+    ];
+
+    if (workspaceContext.unplannedOnboarding) {
+      if (workspaceContext.unplannedOnboarding.travelMethods.length > 0) {
+        prefRows.push([
+          'Preferred Transport',
+          workspaceContext.unplannedOnboarding.travelMethods.join(', '),
+        ]);
+      }
+      if (workspaceContext.unplannedOnboarding.interests.length > 0) {
+        prefRows.push([
+          'Travel Interests',
+          workspaceContext.unplannedOnboarding.interests.join(', '),
+        ]);
+      }
+      prefRows.push([
+        'Budget Tier',
+        workspaceContext.unplannedOnboarding.budgetTier.toUpperCase(),
+      ]);
+    }
+
+    autoTable(doc, {
+      startY: y,
+      margin: { left: 14, right: 14 },
+      head: [['Onboarding Preference', 'Selected Details']],
+      body: prefRows,
+      theme: 'grid',
+      headStyles: { fillColor: TEAL_PRIMARY, textColor: 255, fontSize: 8.5 },
+      bodyStyles: { fontSize: 8.5, textColor: SLATE_DARK },
+      columnStyles: { 0: { cellWidth: 48, fontStyle: 'bold' } },
+    });
+
+    y = getLastTableY(doc, y + 25) + 10;
+  }
 
   /* ------------------------------------------------------------------------ */
   /* 3. Category Budget vs Actual                                             */

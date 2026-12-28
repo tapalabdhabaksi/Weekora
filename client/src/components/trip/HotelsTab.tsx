@@ -12,6 +12,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import type { SavedHotel, Trip, UserProfile } from '../../types';
+import type { WorkspaceContext } from '../../services/workspaceAssistant';
 import {
   searchHotels,
   type DiscoveredHotel,
@@ -38,6 +39,7 @@ export interface HotelsTabProps {
   savedHotels: SavedHotel[];
   onAddHotel: (hotel: Omit<SavedHotel, 'id' | 'createdAt'>) => Promise<void>;
   onRemoveHotel: (hotelId: string) => Promise<void>;
+  workspaceContext?: WorkspaceContext;
 }
 
 const FACILITY_OPTIONS = [
@@ -104,15 +106,18 @@ export const HotelsTab: React.FC<HotelsTabProps> = ({
   savedHotels,
   onAddHotel,
   onRemoveHotel,
+  workspaceContext,
 }) => {
   const prefersReduced = useReducedMotion();
 
-  const defaultRooms = Math.max(1, Math.ceil((membersCount || 2) / 2));
+  const initialDest = workspaceContext?.destinations[0] || trip.destination;
+  const effectiveMembers = workspaceContext?.travelersCount || membersCount || 2;
+  const defaultRooms = Math.max(1, Math.ceil(effectiveMembers / 2));
 
-  const [destination, setDestination] = useState(trip.destination);
+  const [destination, setDestination] = useState(initialDest);
   const [checkIn, setCheckIn] = useState(trip.startDate);
   const [checkOut, setCheckOut] = useState(trip.endDate);
-  const [members, setMembers] = useState(String(Math.max(1, membersCount || 2)));
+  const [members, setMembers] = useState(String(Math.max(1, effectiveMembers)));
   const [rooms, setRooms] = useState(String(defaultRooms));
   const [maxPrice, setMaxPrice] = useState('');
   const [minRating, setMinRating] = useState('');
@@ -135,12 +140,12 @@ export const HotelsTab: React.FC<HotelsTabProps> = ({
   );
 
   useEffect(() => {
-    setDestination(trip.destination);
+    setDestination(initialDest);
     setCheckIn(trip.startDate);
     setCheckOut(trip.endDate);
-    setMembers(String(Math.max(1, membersCount || 2)));
-    setRooms(String(Math.max(1, Math.ceil((membersCount || 2) / 2))));
-  }, [trip.id, trip.destination, trip.startDate, trip.endDate, membersCount]);
+    setMembers(String(Math.max(1, effectiveMembers)));
+    setRooms(String(Math.max(1, Math.ceil(effectiveMembers / 2))));
+  }, [trip.id, initialDest, trip.startDate, trip.endDate, effectiveMembers]);
 
   const toggleFacility = (facility: string) => {
     setSelectedFacilities((prev) =>
@@ -207,16 +212,16 @@ export const HotelsTab: React.FC<HotelsTabProps> = ({
 
   useEffect(() => {
     void runSearch({
-      dest: trip.destination,
+      dest: initialDest,
       ci: trip.startDate,
       co: trip.endDate,
-      mem: String(Math.max(1, membersCount || 2)),
-      rm: String(Math.max(1, Math.ceil((membersCount || 2) / 2))),
+      mem: String(Math.max(1, effectiveMembers)),
+      rm: String(Math.max(1, Math.ceil(effectiveMembers / 2))),
       maxP: '',
       minR: '',
       facs: [],
     });
-  }, [trip.id, trip.destination, trip.startDate, trip.endDate, membersCount, runSearch]);
+  }, [trip.id, initialDest, trip.startDate, trip.endDate, effectiveMembers, runSearch]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -306,7 +311,75 @@ export const HotelsTab: React.FC<HotelsTabProps> = ({
               Filter stays by dates, group size, rooms, nightly budget, rating, and essential facilities.
             </p>
           </div>
+          {workspaceContext && workspaceContext.journeyType !== 'standard' && (
+            <div className="flex flex-wrap items-center gap-2">
+              {workspaceContext.unplannedOnboarding && (
+                <Badge variant="primary" className="capitalize">
+                  {workspaceContext.unplannedOnboarding.budgetTier} Budget Tier
+                </Badge>
+              )}
+              <Badge variant="accent">
+                {workspaceContext.unplannedOnboarding
+                  ? `${
+                      Object.values(
+                        workspaceContext.unplannedOnboarding.selectedHotels
+                      ).filter(Boolean).length
+                    } selected${
+                      Object.values(
+                        workspaceContext.unplannedOnboarding.skippedHotels
+                      ).filter(Boolean).length > 0
+                        ? ` · ${
+                            Object.values(
+                              workspaceContext.unplannedOnboarding.skippedHotels
+                            ).filter(Boolean).length
+                          } skipped`
+                        : ''
+                    }`
+                  : `${savedHotels.length} stay${savedHotels.length === 1 ? '' : 's'} from onboarding`}
+              </Badge>
+            </div>
+          )}
         </div>
+
+        {/* Multi-Stop Quick Switcher */}
+        {workspaceContext && workspaceContext.destinations.length > 1 && (
+          <div className="flex flex-wrap items-center gap-2 rounded-xl border border-teal-200/70 bg-teal-50/40 px-3.5 py-2.5">
+            <span className="text-xs font-semibold text-[#0F5C5C] mr-1">
+              Your Selected Stops:
+            </span>
+            {workspaceContext.destinations.map((stopName) => {
+              const active =
+                destination.trim().toLowerCase() === stopName.toLowerCase();
+              return (
+                <motion.button
+                  key={stopName}
+                  type="button"
+                  whileTap={prefersReduced ? undefined : { scale: 0.95 }}
+                  onClick={() => {
+                    setDestination(stopName);
+                    void runSearch({
+                      dest: stopName,
+                      ci: checkIn,
+                      co: checkOut,
+                      mem: members,
+                      rm: rooms,
+                      maxP: maxPrice,
+                      minR: minRating,
+                      facs: selectedFacilities,
+                    });
+                  }}
+                  className={`rounded-full border px-3 py-1 text-xs font-semibold transition-colors cursor-pointer ${
+                    active
+                      ? 'border-[#0F5C5C] bg-[#0F5C5C] text-white shadow-xs'
+                      : 'border-teal-200 bg-white text-[#0F5C5C] hover:bg-teal-50'
+                  }`}
+                >
+                  {stopName}
+                </motion.button>
+              );
+            })}
+          </div>
+        )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
