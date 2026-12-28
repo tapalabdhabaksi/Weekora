@@ -3,10 +3,24 @@
 @theme {
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Plus Jakarta Sans", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-editorial: "Instrument Serif", Georgia, serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
 
   --color-sand-50: #FAFAF8;
   --color-sand-100: #F4F2EC;
   --color-sand-200: #E8E4DA;
+
+  --color-parchment-50: #FAF7F2;
+  --color-parchment-100: #F2ECE1;
+  --color-parchment-200: #EAE2D3;
+  --color-espresso-900: #181512;
+
+  --color-abyss-950: #05070B;
+  --color-night-900: #0A1118;
+  --color-pine-900: #0D1917;
+  --color-aurora-400: #2DD4BF;
+  --color-aurora-500: #14B8A6;
+  --color-contour-gold: #E5B869;
 
   --color-forest-600: #0D9488;
   --color-forest-700: #0F766E;
@@ -26,6 +40,11 @@
   --text-primary: #0F172A;
   --text-secondary: #475569;
   --border-subtle: #E7E5E0;
+
+  /* Aerie × Plasma Editorial & Motion Tokens */
+  --ease-plasma-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-plasma-slide: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --ease-aerie-out: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @layer base {
@@ -122,6 +141,83 @@ textarea {
   animation: pulse-soft 3.2s ease-in-out infinite;
 }
 
+/* Aerie × Plasma Editorial Voices & Chiaroscuro Theme Scoping */
+.font-editorial {
+  font-family: var(--font-editorial);
+  font-weight: 400;
+  letter-spacing: -0.025em;
+}
+
+.font-mono-telemetry {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.tone-night {
+  color-scheme: dark;
+  --scene-bg: #05070B;
+  --scene-surface: #0A1118;
+  --scene-pine: #0D1917;
+  --scene-ink: #FAF7F2;
+  --scene-muted: rgba(250, 247, 242, 0.76);
+  --scene-soft: rgba(250, 247, 242, 0.56);
+  --scene-border: rgba(255, 255, 255, 0.10);
+  background-color: var(--scene-bg);
+  color: var(--scene-ink);
+}
+
+.tone-parchment {
+  color-scheme: light;
+  --scene-bg: #FAF7F2;
+  --scene-surface: #F2ECE1;
+  --scene-stone: #EAE2D3;
+  --scene-ink: #181512;
+  --scene-muted: rgba(24, 21, 18, 0.78);
+  --scene-soft: rgba(24, 21, 18, 0.56);
+  --scene-border: rgba(24, 21, 18, 0.10);
+  background-color: var(--scene-bg);
+  color: var(--scene-ink);
+}
+
+/* Custom Range Track for Dark Pine Budget Estimator */
+.estimator-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.12);
+  outline: none;
+}
+
+.estimator-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 9999px;
+  background: #FAF7F2;
+  border: 2px solid #2DD4BF;
+  box-shadow: 0 2px 10px rgba(20, 184, 166, 0.45);
+  cursor: pointer;
+  transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.estimator-range::-webkit-slider-thumb:hover {
+  transform: scale(1.12);
+}
+
+.estimator-range::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border-radius: 9999px;
+  background: #FAF7F2;
+  border: 2px solid #2DD4BF;
+  box-shadow: 0 2px 10px rgba(20, 184, 166, 0.45);
+  cursor: pointer;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -129,8 +225,10 @@ textarea {
 
   .animate-float,
   .animate-shimmer,
-  .animate-pulse-soft {
+  .animate-pulse-soft,
+  .optical-blur-active {
     animation: none !important;
+    filter: none !important;
   }
 
   *,

@@ -126,6 +126,7 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children, title }) => {
   const navItems = [
     { label: 'Dashboard', to: '/dashboard', icon: LayoutDashboard },
     { label: 'Profile & Preferences', to: '/account', icon: Settings },
+    { label: 'Product Tour', to: '/', icon: Compass },
   ];
 
   const renderSidebarContent = () => (
