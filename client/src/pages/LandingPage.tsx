@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
 import { ArrowUpRight, Compass, LayoutDashboard } from 'lucide-react';
 import { DarkPineEstimatorSection } from '../components/landing-sections/DarkPineEstimatorSection';
+import { InteractiveSelector } from '../components/ui/InteractiveSelector';
 import { hasCompletedOnboarding } from '../services/onboardingData';
 
 interface DestinationCard {
@@ -104,9 +105,6 @@ const HERO_BACKDROP =
 
 const VALLEY_BACKDROP =
   'https://images.unsplash.com/photo-1469474968028-56623f02e42e?auto=format&fit=crop&w=2000&q=85';
-
-const FEATURE_POLAROID =
-  'https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=900&q=85';
 
 const FOOTER_BACKDROP =
   'https://images.unsplash.com/photo-1454496522488-7a8e488e8606?auto=format&fit=crop&w=2000&q=85';
@@ -458,7 +456,7 @@ export const LandingPage: React.FC = () => {
       </section>
 
       {/* ─────────────────────────────────────────────────────────────────────
-          CHAPTER 3: GO SOMEWHERE THAT STAYS WITH YOU (TAPED POLAROID)
+          CHAPTER 3: GO SOMEWHERE THAT STAYS WITH YOU (INTERACTIVE SELECTOR)
          ───────────────────────────────────────────────────────────────────── */}
       <section
         id="story"
@@ -470,7 +468,7 @@ export const LandingPage: React.FC = () => {
           className="absolute inset-0 bg-cover bg-center"
           style={{
             backgroundImage: `url(${VALLEY_BACKDROP})`,
-            filter: 'brightness(0.38) contrast(1.06) saturate(0.75)',
+            filter: 'brightness(0.32) contrast(1.06) saturate(0.75)',
           }}
         />
         <div
@@ -479,81 +477,36 @@ export const LandingPage: React.FC = () => {
         />
 
         <div className="relative z-10 max-w-6xl mx-auto">
-          <h2 className="text-center font-editorial text-4xl sm:text-6xl lg:text-[4.25rem] leading-[1.03] text-[#FAF7F2]">
-            Go Somewhere That
-            <br />
-            <span className="italic text-[#E5DFD3]">Stays With You</span>
-          </h2>
-
-          <div className="mt-14 grid md:grid-cols-12 gap-10 items-center">
-            {/* Left Editorial Caption */}
-            <div className="md:col-span-4 text-center md:text-left">
-              <p className="font-mono-telemetry text-[10px] sm:text-[11px] leading-relaxed text-[#F5F2EB]/75 max-w-xs mx-auto md:mx-0">
-                WE PLAN WEEKENDS FOR THE MOMENTS THAT DON&apos;T FIT ON A SPREADSHEET.
-              </p>
-            </div>
-
-            {/* Center Taped Polaroid Stack */}
-            <div className="md:col-span-4 flex justify-center">
-              <div className="relative w-64 sm:w-72">
-                {/* Back tilted photo */}
-                <div
-                  aria-hidden="true"
-                  className="absolute inset-0 bg-[#EAE4D7] rounded-[3px] shadow-xl -rotate-6 translate-y-2"
-                />
-                {/* Olive Masking Tape Top-Left & Top-Right */}
-                <div
-                  aria-hidden="true"
-                  className="absolute -top-3 left-5 z-20 w-16 h-5 bg-[#9CA67A]/70 -rotate-12 backdrop-blur-[1px] shadow-sm"
-                />
-                <div
-                  aria-hidden="true"
-                  className="absolute -top-3 right-5 z-20 w-16 h-5 bg-[#9CA67A]/70 rotate-12 backdrop-blur-[1px] shadow-sm"
-                />
-
-                {/* Foreground Polaroid */}
-                <div className="relative z-10 bg-[#FAF8F3] p-3 pb-7 rounded-[3px] shadow-[0_28px_70px_rgba(0,0,0,0.7)] rotate-1">
-                  <div className="aspect-[4/4.6] w-full overflow-hidden bg-[#1A1F1C]">
-                    <img
-                      src={FEATURE_POLAROID}
-                      alt="Misty highland morning overlook"
-                      loading="lazy"
-                      className="w-full h-full object-cover"
-                    />
-                  </div>
-                  <div className="mt-3 flex items-center justify-between text-[#181512]">
-                    <span className="font-editorial italic text-lg leading-none">
-                      Darjeeling · 06:15 AM
-                    </span>
-                    <span className="font-mono-telemetry text-[9px] text-[#181512]/60">
-                      ₹6,800 / PERSON
-                    </span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Right Editorial Caption */}
-            <div className="md:col-span-4 text-center md:text-right">
-              <p className="font-mono-telemetry text-[10px] sm:text-[11px] leading-relaxed text-[#F5F2EB]/75 max-w-xs mx-auto md:ml-auto md:mr-0">
-                THE BEST MEMORIES ARE THE ONES WHERE EVERYONE KNOWS THE NUMBER BEFORE DEPARTURE.
-              </p>
-            </div>
+          <div className="text-center max-w-2xl mx-auto">
+            <p className="font-mono-telemetry text-[10px] text-[#E5B869] mb-3">
+              ESCAPE IN STYLE · SELECT YOUR WEEKEND VIBE
+            </p>
+            <h2 className="font-editorial text-4xl sm:text-6xl lg:text-[4.25rem] leading-[1.03] text-[#FAF7F2]">
+              Go Somewhere That
+              <br />
+              <span className="italic text-[#E5DFD3]">Stays With You</span>
+            </h2>
+            <p className="mt-4 text-sm sm:text-base text-[#F5F2EB]/75 max-w-xl mx-auto">
+              Tap any experience to preview stays, campfires, lakeside docks, and guided ridge treks
+              tailored to your crew&apos;s weekend budget.
+            </p>
           </div>
 
-          <div className="mt-12 text-center">
-            <p className="font-editorial italic text-xl sm:text-2xl text-[#E5DFD3]/90">
-              Built for crews who&apos;d rather watch the mist clear than chase receipts.
+          <div className="mt-12">
+            <InteractiveSelector />
+          </div>
+
+          <div className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-white/10 pt-6">
+            <p className="font-mono-telemetry text-[10px] text-[#F5F2EB]/65">
+              WE PLAN WEEKENDS FOR THE MOMENTS THAT DON&apos;T FIT ON A SPREADSHEET.
             </p>
-            <div className="mt-6 flex justify-center gap-4">
-              <Link
-                to="/trips/trip-darjeeling-1"
-                className="inline-flex items-center gap-1.5 font-mono-telemetry text-[10px] text-[#FAF7F2] border-b border-white/40 pb-1 hover:border-[#FAF7F2] transition-colors"
-              >
-                OPEN SAMPLE DARJEELING TRIP
-                <ArrowUpRight className="w-3.5 h-3.5" />
-              </Link>
-            </div>
+            <Link
+              to="/trips/trip-darjeeling-1"
+              className="inline-flex items-center gap-1.5 font-mono-telemetry text-[10px] text-[#FAF7F2] border-b border-white/40 pb-1 hover:border-[#FAF7F2] transition-colors"
+            >
+              OPEN SAMPLE DARJEELING TRIP
+              <ArrowUpRight className="w-3.5 h-3.5" />
+            </Link>
           </div>
         </div>
       </section>
