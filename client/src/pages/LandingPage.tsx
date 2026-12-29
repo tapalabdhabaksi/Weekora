@@ -4,6 +4,10 @@ import { motion, useReducedMotion } from 'framer-motion';
 import { ArrowUpRight, Compass, LayoutDashboard } from 'lucide-react';
 import { DarkPineEstimatorSection } from '../components/landing-sections/DarkPineEstimatorSection';
 import { InteractiveSelector } from '../components/ui/InteractiveSelector';
+import {
+  GlyphMoundVoiceInput,
+  type GlyphMoundVariant,
+} from '../components/ui/GlyphMoundVoiceInput';
 import { hasCompletedOnboarding } from '../services/onboardingData';
 
 interface DestinationCard {
@@ -116,6 +120,7 @@ export const LandingPage: React.FC = () => {
   const [activeDestId, setActiveDestId] = useState<string | null>(null);
   const [email, setEmail] = useState('');
   const [subscribed, setSubscribed] = useState(false);
+  const [voiceVariant, setVoiceVariant] = useState<GlyphMoundVariant>('glyph');
 
   // Interactive Wanderlust viewfinder lens state (desktop hero)
   const heroRef = useRef<HTMLElement>(null);
@@ -539,26 +544,40 @@ export const LandingPage: React.FC = () => {
         />
 
         <div className="relative z-10 max-w-7xl mx-auto">
-          {/* Plan a Journey Pushpin Note */}
-          <div className="text-center max-w-md mx-auto">
+          {/* Plan a Journey Voice Prompt */}
+          <div className="text-center max-w-2xl mx-auto">
             <h2 className="font-editorial text-4xl sm:text-6xl text-[#181512] tracking-[-0.02em]">
               Plan a Journey
             </h2>
 
-            {/* Sticky Note with Red Pushpin */}
-            <div className="relative mt-10 mx-auto w-64 sm:w-72 bg-[#FAF8F3] text-[#181512] px-6 py-10 rounded-[2px] shadow-[0_24px_60px_rgba(0,0,0,0.45)]">
-              {/* Red 3D Pushpin */}
-              <div
-                aria-hidden="true"
-                className="absolute -top-3.5 left-1/2 -translate-x-1/2 flex flex-col items-center"
-              >
-                <span className="w-5 h-5 rounded-full bg-gradient-to-br from-[#EF4444] via-[#DC2626] to-[#7F1D1D] shadow-[0_4px_10px_rgba(0,0,0,0.45)] ring-1 ring-white/30" />
-                <span className="w-1 h-2 bg-black/35 -mt-0.5 rounded-b-full blur-[0.5px]" />
-              </div>
+            <div className="mt-4 inline-flex items-center rounded-full bg-black/35 backdrop-blur-sm p-1 ring-1 ring-white/20">
+              {(['glyph', 'dots'] as const).map((mode) => (
+                <button
+                  key={mode}
+                  type="button"
+                  onClick={() => setVoiceVariant(mode)}
+                  className={`px-3 py-1 rounded-full font-mono-telemetry text-[10px] tracking-[0.12em] uppercase transition-colors cursor-pointer ${
+                    voiceVariant === mode
+                      ? 'bg-[#FAF7F2] text-[#0A0C0B] font-semibold'
+                      : 'text-[#FAF7F2]/75 hover:text-[#FAF7F2]'
+                  }`}
+                >
+                  {mode}
+                </button>
+              ))}
+            </div>
 
-              <p className="font-mono-telemetry text-[10px] sm:text-[11px] leading-relaxed text-[#181512]/80">
-                TELL US WHERE YOU&apos;RE DREAMING OF, AND WE&apos;LL SHAPE THE WEEKEND.
-              </p>
+            <div className="mt-6">
+              <GlyphMoundVoiceInput
+                variant={voiceVariant}
+                phrase={
+                  'Plan a 2-night Darjeeling weekend for 5\u00a0friends under ₹35,000, with Tiger\u00a0Hill sunrise and auto-split expenses.'
+                }
+                placeholder="Tap the mic and describe your weekend…"
+                listeningLabel="Listening to your trip…"
+                autoPlay={true}
+                height="auto"
+              />
             </div>
 
             <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
