@@ -129,6 +129,7 @@ export const LandingPage: React.FC = () => {
   const [email, setEmail] = useState('');
   const [subscribed, setSubscribed] = useState(false);
   const [voiceVariant, setVoiceVariant] = useState<GlyphMoundVariant>('glyph');
+  const [spokenTrip, setSpokenTrip] = useState<string | null>(null);
 
   useEffect(() => {
     setOnboarded(hasCompletedOnboarding());
@@ -483,11 +484,31 @@ export const LandingPage: React.FC = () => {
                 phrase={
                   'Plan a 2-night Darjeeling weekend for 5\u00a0friends under ₹35,000, with Tiger\u00a0Hill sunrise and auto-split expenses.'
                 }
-                placeholder="Tap the mic and describe your weekend…"
+                placeholder="Tap Speak and describe your weekend…"
                 listeningLabel="Listening to your trip…"
+                confirmationSpeech="Got it! Ready to plan your weekend getaway."
                 autoPlay={true}
                 height="auto"
+                onTranscript={(text) => setSpokenTrip(text)}
               />
+
+              {spokenTrip && (
+                <div className="mt-4 mx-auto max-w-xl rounded-full bg-[#0A0C0B]/85 backdrop-blur-md ring-1 ring-[#D9B36C]/40 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-left shadow-[0_14px_36px_rgba(0,0,0,0.45)]">
+                  <p className="text-xs text-[#FAF7F2]/90 truncate max-w-[340px] sm:max-w-[380px]">
+                    <span className="font-mono-telemetry text-[10px] tracking-[0.14em] uppercase text-[#D9B36C] mr-2">
+                      Heard:
+                    </span>
+                    {spokenTrip}
+                  </p>
+                  <Link
+                    to="/plan-mode"
+                    state={{ voicePrompt: spokenTrip }}
+                    className="inline-flex items-center gap-1 rounded-full bg-[#D9B36C] text-[#0A0C0B] px-3.5 py-1 font-mono-telemetry text-[10px] font-semibold tracking-[0.14em] uppercase hover:bg-[#e4c382] transition-colors shrink-0"
+                  >
+                    Plan This Trip →
+                  </Link>
+                </div>
+              )}
             </div>
 
             <div className="mt-9 flex flex-wrap items-center justify-center gap-3.5">
