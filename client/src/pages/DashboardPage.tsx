@@ -307,113 +307,125 @@ export const DashboardPage: React.FC = () => {
     <AppLayout title="Dashboard">
       <PageTransition className="space-y-6">
         {/* Welcome & Primary Actions */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-1">
           <div>
-            <h2 className="text-2xl font-bold text-slate-900 font-display">
+            <h2 className="text-[26px] font-semibold tracking-[-0.025em] text-[#18181B] font-display leading-tight">
               Welcome back, {user?.fullName.split(' ')[0] ?? 'Traveler'}
             </h2>
-            <p className="mt-0.5 text-sm text-slate-500">
+            <p className="mt-1 text-[13.5px] text-[#52525B]">
               Overview of your weekend trips, upcoming escapes, group budgets, and travel crews.
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
             <Button
               variant="outline"
+              size="md"
               onClick={() => {
                 setJoinError(null);
                 setJoinOpen(true);
               }}
-              leftIcon={<KeyRound className="h-4 w-4" />}
+              leftIcon={<KeyRound className="h-3.5 w-3.5 text-[#52525B]" />}
             >
               Join Trip
             </Button>
             <Button
               variant="outline"
+              size="md"
               onClick={() => navigate('/plan-mode')}
-              leftIcon={<Sparkles className="h-4 w-4 text-[#D97706]" />}
+              leftIcon={<Sparkles className="h-3.5 w-3.5 text-[#B45309]" />}
             >
-              Guided Trip Wizard
+              Guided Wizard
             </Button>
             <Button
-              size="lg"
+              size="md"
               onClick={() => {
                 setFormErrors({});
                 setCreateOpen(true);
               }}
               leftIcon={<Plus className="h-4 w-4" />}
             >
-              Create New Trip
+              New Trip
             </Button>
           </div>
         </div>
 
         {/* Module 1: 5 KPI Overview Cards */}
         <StaggerContainer
-          className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-4"
-          staggerDelay={0.05}
+          className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3.5"
+          staggerDelay={0.04}
         >
           <StaggerItem>
-            <Card interactive padding="md">
+            <Card hover padding="md">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-medium text-slate-500">Total Trips Created</span>
-                <Compass className="h-4 w-4 text-[#0F5C5C]" />
+                <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#71717A]">
+                  Total Trips
+                </span>
+                <Compass className="h-4 w-4 text-[#0F3D3E]/70" />
               </div>
-              <p className="mt-2 text-2xl font-bold text-slate-900 font-display">
+              <p className="mt-2.5 text-[26px] font-semibold tracking-[-0.03em] text-[#18181B] font-display tabular-nums leading-none">
                 <AnimatedCounter value={kpis.totalTrips} />
               </p>
-              <p className="mt-0.5 text-xs text-slate-500">All weekend plans</p>
+              <p className="mt-1.5 text-[12px] text-[#71717A]">All weekend plans</p>
             </Card>
           </StaggerItem>
 
           <StaggerItem>
-            <Card interactive padding="md">
+            <Card hover padding="md">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-medium text-slate-500">Upcoming Weekends</span>
-                <Calendar className="h-4 w-4 text-[#D97706]" />
+                <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#71717A]">
+                  Upcoming
+                </span>
+                <Calendar className="h-4 w-4 text-[#B45309]/80" />
               </div>
-              <p className="mt-2 text-2xl font-bold text-slate-900 font-display">
+              <p className="mt-2.5 text-[26px] font-semibold tracking-[-0.03em] text-[#18181B] font-display tabular-nums leading-none">
                 <AnimatedCounter value={kpis.upcomingTrips} />
               </p>
-              <p className="mt-0.5 text-xs text-slate-500">Planning &amp; confirmed</p>
+              <p className="mt-1.5 text-[12px] text-[#71717A]">Planning &amp; confirmed</p>
             </Card>
           </StaggerItem>
 
           <StaggerItem>
-            <Card interactive padding="md">
+            <Card hover padding="md">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-medium text-slate-500">Completed Trips</span>
-                <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#71717A]">
+                  Completed
+                </span>
+                <CheckCircle2 className="h-4 w-4 text-[#71717A]" />
               </div>
-              <p className="mt-2 text-2xl font-bold text-slate-900 font-display">
+              <p className="mt-2.5 text-[26px] font-semibold tracking-[-0.03em] text-[#18181B] font-display tabular-nums leading-none">
                 <AnimatedCounter value={kpis.completedTrips} />
               </p>
-              <p className="mt-0.5 text-xs text-slate-500">Finished getaways</p>
+              <p className="mt-1.5 text-[12px] text-[#71717A]">Finished getaways</p>
             </Card>
           </StaggerItem>
 
           <StaggerItem>
-            <Card interactive padding="md">
+            <Card hover padding="md">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-medium text-slate-500">Total Planned Budget</span>
-                <Wallet className="h-4 w-4 text-[#0F5C5C]" />
+                <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#71717A]">
+                  Planned Budget
+                </span>
+                <Wallet className="h-4 w-4 text-[#0F3D3E]/70" />
               </div>
-              <p className="mt-2 text-2xl font-bold text-slate-900 font-display">
+              <p className="mt-2.5 text-[26px] font-semibold tracking-[-0.03em] text-[#18181B] font-display tabular-nums leading-none">
                 <AnimatedCounter value={kpis.totalBudget} formatter={formatPrimaryCurrency} />
               </p>
-              <p className="mt-0.5 text-xs text-slate-500">Combined budgets</p>
+              <p className="mt-1.5 text-[12px] text-[#71717A]">Combined budgets</p>
             </Card>
           </StaggerItem>
 
           <StaggerItem>
-            <Card interactive padding="md" className="col-span-2 md:col-span-1">
+            <Card hover padding="md" className="col-span-2 md:col-span-1">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-medium text-slate-500">Total Members</span>
-                <Users className="h-4 w-4 text-sky-600" />
+                <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#71717A]">
+                  Travelers
+                </span>
+                <Users className="h-4 w-4 text-[#71717A]" />
               </div>
-              <p className="mt-2 text-2xl font-bold text-slate-900 font-display">
+              <p className="mt-2.5 text-[26px] font-semibold tracking-[-0.03em] text-[#18181B] font-display tabular-nums leading-none">
                 <AnimatedCounter value={kpis.totalMembers} />
               </p>
-              <p className="mt-0.5 text-xs text-slate-500">Travelers across trips</p>
+              <p className="mt-1.5 text-[12px] text-[#71717A]">Across all trips</p>
             </Card>
           </StaggerItem>
         </StaggerContainer>
@@ -449,15 +461,12 @@ export const DashboardPage: React.FC = () => {
             return (
               <Card
                 padding="lg"
-                className="border-[#0F5C5C]/25 bg-gradient-to-br from-white via-white to-amber-50/40 shadow-sm"
+                className="border-l-[3px] border-l-[#B45309] bg-white"
               >
                 <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                   <div className="space-y-2.5">
                     <div className="flex flex-wrap items-center gap-2">
-                      <Badge variant="accent">
-                        <Sparkles className="h-3 w-3" /> Unplanned Mode
-                      </Badge>
-                      <Badge variant="primary">AI Discovery Trip</Badge>
+                      <Badge variant="accent">Unplanned Discovery</Badge>
                       <Badge
                         variant={
                           unplannedSummary.budgetBreakdown.isOverBudget ? 'warning' : 'success'
@@ -469,8 +478,8 @@ export const DashboardPage: React.FC = () => {
                       </Badge>
                     </div>
 
-                    <h3 className="text-xl font-bold text-slate-900 font-display flex flex-wrap items-center gap-2">
-                      <MapPin className="h-5 w-5 text-[#0F5C5C] shrink-0" />
+                    <h3 className="text-[19px] font-semibold tracking-[-0.02em] text-[#18181B] font-display flex flex-wrap items-center gap-2">
+                      <MapPin className="h-4.5 w-4.5 text-[#0F3D3E] shrink-0" />
                       <span>
                         {unplannedSummary.startingLocation} →{' '}
                         {unplannedSummary.stops.map((s) => s.name).join(' → ')}
@@ -562,14 +571,12 @@ export const DashboardPage: React.FC = () => {
           return (
             <Card
               padding="lg"
-              className="border-[#0F5C5C]/25 bg-gradient-to-br from-white via-white to-teal-50/40 shadow-sm"
+              className="border-l-[3px] border-l-[#0F3D3E] bg-white"
             >
               <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                 <div className="space-y-2">
                   <div className="flex flex-wrap items-center gap-2">
-                    <Badge variant="primary">
-                      <Sparkles className="h-3 w-3" /> Planned Mode
-                    </Badge>
+                    <Badge variant="primary">Planned Trip</Badge>
                     <Badge variant="default">{onboardingSummary.groupType}</Badge>
                     {onboardingSummary.weatherPreview && (
                       <Badge variant="info">
@@ -580,8 +587,8 @@ export const DashboardPage: React.FC = () => {
                     )}
                   </div>
 
-                  <h3 className="text-xl font-bold text-slate-900 font-display flex items-center gap-2">
-                    <MapPin className="h-5 w-5 text-[#0F5C5C] shrink-0" />
+                  <h3 className="text-[19px] font-semibold tracking-[-0.02em] text-[#18181B] font-display flex items-center gap-2">
+                    <MapPin className="h-4.5 w-4.5 text-[#0F3D3E] shrink-0" />
                     <span>
                       {onboardingSummary.startingPlace} → {onboardingSummary.destination}
                     </span>
@@ -682,7 +689,7 @@ export const DashboardPage: React.FC = () => {
 
         {/* Filters & Search */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-          <div className="inline-flex rounded-xl bg-[#F4F2EC] p-1 self-start">
+          <div className="inline-flex rounded-[10px] border border-[#E6E1D6] bg-[#F3EFE7] p-1 self-start">
             {(['all', 'planning', 'confirmed', 'completed'] as const).map((tab) => {
               const active = statusFilter === tab;
               return (
@@ -690,8 +697,8 @@ export const DashboardPage: React.FC = () => {
                   key={tab}
                   type="button"
                   onClick={() => setStatusFilter(tab)}
-                  className={`relative rounded-lg px-3.5 py-1.5 text-xs font-medium capitalize cursor-pointer transition-colors ${
-                    active ? 'text-slate-900' : 'text-slate-600 hover:text-slate-900'
+                  className={`relative rounded-lg px-3.5 py-1.5 text-[12.5px] font-medium capitalize cursor-pointer transition-colors ${
+                    active ? 'text-[#18181B]' : 'text-[#52525B] hover:text-[#18181B]'
                   }`}
                 >
                   {active && (
@@ -702,7 +709,7 @@ export const DashboardPage: React.FC = () => {
                           ? { duration: 0 }
                           : { type: 'spring', stiffness: 420, damping: 32 }
                       }
-                      className="absolute inset-0 rounded-lg bg-white shadow-xs"
+                      className="absolute inset-0 rounded-lg bg-white shadow-[0_1px_2px_rgba(24,24,27,0.06)]"
                     />
                   )}
                   <span className="relative z-10">{tab}</span>
@@ -784,20 +791,22 @@ export const DashboardPage: React.FC = () => {
                     <Card interactive padding="lg" className="h-full flex flex-col justify-between">
                       <div>
                         <div className="flex items-start justify-between gap-3">
-                          <div className="flex flex-wrap items-center gap-1.5">
+                          <div className="flex flex-wrap items-center gap-2">
                             <Badge variant={statusBadge.variant}>{statusBadge.label}</Badge>
-                            <Badge variant="primary">{trip.purpose}</Badge>
+                            <span className="text-[11.5px] font-medium text-[#71717A]">
+                              {trip.purpose}
+                            </span>
                           </div>
-                          <span className="font-mono text-[11px] text-slate-400 bg-[#FAFAF8] border border-[#E7E5E0] rounded-md px-2 py-0.5 shrink-0">
+                          <span className="font-mono text-[11px] text-[#71717A] bg-[#FAF8F4] border border-[#E6E1D6] rounded-md px-2 py-0.5 shrink-0">
                             {trip.inviteCode}
                           </span>
                         </div>
 
-                        <h3 className="mt-3 text-lg font-bold text-slate-900 font-display group-hover:text-[#0F5C5C]">
+                        <h3 className="mt-3 text-[17px] font-semibold tracking-[-0.015em] text-[#18181B] font-display group-hover:text-[#0F3D3E] transition-colors">
                           {trip.title}
                         </h3>
 
-                        <div className="mt-2 space-y-1.5 text-xs text-slate-600">
+                        <div className="mt-2.5 space-y-1.5 text-[12.5px] text-[#52525B]">
                           <p className="flex items-center gap-1.5">
                             <MapPin className="h-3.5 w-3.5 text-[#0F5C5C] shrink-0" />
                             <span className="truncate">
@@ -817,7 +826,7 @@ export const DashboardPage: React.FC = () => {
                         </div>
                       </div>
 
-                      <div className="mt-5 pt-4 border-t border-[#F1EFEA] space-y-3">
+                      <div className="mt-5 pt-4 border-t border-[#EFEBE2] space-y-3">
                         <ProgressBar
                           value={stat.spentTotal}
                           max={trip.totalBudget || 1}
@@ -829,7 +838,7 @@ export const DashboardPage: React.FC = () => {
                           )}`}
                           showValue
                         />
-                        <div className="flex items-center justify-between text-xs font-medium text-[#0F5C5C]">
+                        <div className="flex items-center justify-between text-[12.5px] font-medium text-[#0F3D3E]">
                           <span>Open Trip Workspace</span>
                           <ArrowRight className="h-3.5 w-3.5 group-hover:translate-x-1 transition-transform" />
                         </div>
@@ -904,13 +913,13 @@ export const DashboardPage: React.FC = () => {
                     key={purpose}
                     type="button"
                     onClick={() => setForm((f) => ({ ...f, purpose }))}
-                    className={`flex flex-col items-center justify-center gap-1.5 rounded-xl border px-2.5 py-2.5 text-center text-xs font-medium cursor-pointer transition-all active:scale-[0.98] ${
+                    className={`flex flex-col items-center justify-center gap-1.5 rounded-[10px] border px-2.5 py-2.5 text-center text-xs font-medium cursor-pointer transition-all active:scale-[0.98] ${
                       selected
-                        ? 'border-[#0F5C5C] bg-teal-50 text-[#0F5C5C] shadow-xs ring-1 ring-[#0F5C5C]/25'
-                        : 'border-[#E7E5E0] bg-white text-slate-600 hover:border-[#0D9488]/40 hover:bg-[#FAFAF8]'
+                        ? 'border-[#0F3D3E] bg-[#0F3D3E]/[0.06] text-[#0F3D3E] ring-1 ring-[#0F3D3E]/20'
+                        : 'border-[#E6E1D6] bg-white text-[#52525B] hover:border-[#CFC7B8] hover:bg-[#FAF8F4]'
                     }`}
                   >
-                    <Icon className={`h-4 w-4 ${selected ? 'text-[#0F5C5C]' : 'text-slate-400'}`} />
+                    <Icon className={`h-4 w-4 ${selected ? 'text-[#0F3D3E]' : 'text-[#71717A]'}`} />
                     <span className="leading-tight">{purpose}</span>
                   </button>
                 );

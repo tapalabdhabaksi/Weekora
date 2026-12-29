@@ -30,21 +30,21 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
 
 const buttonVariantClasses: Record<ButtonVariant, string> = {
   primary:
-    'bg-[#0F5C5C] text-white hover:bg-[#0B4646] active:bg-[#093A3A] shadow-xs border border-transparent',
+    'bg-[#0F3D3E] text-[#FAF8F4] border border-[#0B2E2F] hover:bg-[#0B2E2F] active:bg-[#072122] shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_1px_2px_rgba(15,61,62,0.14)]',
   secondary:
-    'bg-[#D97706] text-white hover:bg-[#B45309] active:bg-[#92400E] shadow-xs border border-transparent',
+    'bg-[#B45309] text-[#FAF8F4] border border-[#92400E] hover:bg-[#92400E] active:bg-[#78350F] shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_1px_2px_rgba(180,83,9,0.14)]',
   outline:
-    'bg-white text-slate-700 border border-[#E2DFD7] hover:bg-[#F7F6F2] hover:border-slate-300',
+    'bg-white text-[#18181B] border border-[#D8D1C5] hover:bg-[#F3EFE7] hover:border-[#C7BEB0] shadow-[0_1px_1px_rgba(24,24,27,0.02)]',
   ghost:
-    'bg-transparent text-slate-600 border border-transparent hover:bg-slate-100 hover:text-slate-900',
+    'bg-transparent text-[#52525B] border border-transparent hover:bg-[#F3EFE7] hover:text-[#18181B]',
   danger:
-    'bg-rose-600 text-white hover:bg-rose-700 active:bg-rose-800 shadow-xs border border-transparent',
+    'bg-[#B91C1C] text-white border border-[#991B1B] hover:bg-[#991B1B] active:bg-[#7F1D1D] shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]',
 };
 
 const buttonSizeClasses: Record<ButtonSize, string> = {
-  sm: 'h-8 px-3 text-xs gap-1.5 rounded-lg',
-  md: 'h-10 px-4 text-sm gap-2 rounded-xl',
-  lg: 'h-11 px-5 text-sm gap-2 rounded-xl',
+  sm: 'h-8 px-3 text-[12.5px] tracking-[-0.01em] gap-1.5 rounded-lg',
+  md: 'h-9.5 px-4 text-[13.5px] tracking-[-0.01em] gap-2 rounded-[10px]',
+  lg: 'h-10.5 px-5 text-sm tracking-[-0.01em] gap-2 rounded-[10px]',
 };
 
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
@@ -69,7 +69,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         type={type}
         disabled={disabled || loading}
         className={cn(
-          'inline-flex items-center justify-center font-medium cursor-pointer transition-all duration-150 hover:-translate-y-[0.5px] active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0D9488] focus-visible:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0 disabled:active:scale-100',
+          'inline-flex items-center justify-center font-medium cursor-pointer transition-all duration-150 active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0F3D3E] focus-visible:ring-offset-2 focus-visible:ring-offset-[#FAF8F4] disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100',
           buttonVariantClasses[variant],
           buttonSizeClasses[size],
           className
@@ -113,11 +113,11 @@ export const Card: React.FC<CardProps> = ({
   return (
     <div
       className={cn(
-        'bg-white rounded-2xl border border-[#E7E5E0] shadow-[0_1px_2px_rgba(15,23,42,0.04)]',
+        'bg-white rounded-xl border border-[#E6E1D6] shadow-[0_1px_2px_rgba(24,24,27,0.03)]',
         hover &&
-          'hover:border-[#0D9488]/40 hover:shadow-[0_6px_20px_rgba(15,92,92,0.07)] transition-all duration-200',
+          'hover:border-[#CFC7B8] hover:shadow-[0_4px_14px_rgba(24,24,27,0.05)] transition-all duration-200',
         interactive &&
-          'hover:-translate-y-0.5 hover:border-[#0D9488]/45 hover:shadow-[0_10px_28px_rgba(15,92,92,0.09)] transition-all duration-200 cursor-pointer',
+          'hover:-translate-y-[1px] hover:border-[#0F3D3E]/35 hover:shadow-[0_6px_18px_rgba(15,61,62,0.06)] transition-all duration-200 cursor-pointer',
         cardPaddingClasses[padding],
         className
       )}
@@ -145,13 +145,13 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
     return (
       <div className="w-full space-y-1.5">
         {label && (
-          <label htmlFor={inputId} className="block text-sm font-medium text-slate-700">
+          <label htmlFor={inputId} className="block text-[13px] font-medium text-[#27272A]">
             {label}
           </label>
         )}
         <div className="relative">
           {leftIcon && (
-            <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
+            <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-[#71717A]">
               {leftIcon}
             </div>
           )}
@@ -159,9 +159,9 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
             ref={ref}
             id={inputId}
             className={cn(
-              'w-full h-10 rounded-xl border bg-white px-3.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0D9488]/25 focus:border-[#0D9488] disabled:bg-slate-50 disabled:text-slate-500',
-              leftIcon ? 'pl-10' : '',
-              error ? 'border-rose-400 focus:border-rose-500 focus:ring-rose-500/20' : 'border-[#E2DFD7]',
+              'w-full h-9.5 rounded-[10px] border bg-white px-3.5 text-[13.5px] text-[#18181B] placeholder:text-[#A1A1AA] focus:outline-none focus:ring-2 focus:ring-[#0F3D3E]/15 focus:border-[#0F3D3E] disabled:bg-[#F3EFE7] disabled:text-[#71717A]',
+              leftIcon ? 'pl-9.5' : '',
+              error ? 'border-rose-400 focus:border-rose-500 focus:ring-rose-500/20' : 'border-[#DDD6C9]',
               className
             )}
             {...props}
@@ -408,13 +408,13 @@ export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
 }
 
 const badgeVariantClasses: Record<BadgeVariant, string> = {
-  default: 'bg-slate-100 text-slate-700 border-slate-200',
-  primary: 'bg-teal-50 text-[#0F5C5C] border-teal-200',
-  accent: 'bg-amber-50 text-amber-800 border-amber-200',
-  success: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-  warning: 'bg-amber-50 text-amber-700 border-amber-200',
-  danger: 'bg-rose-50 text-rose-700 border-rose-200',
-  info: 'bg-sky-50 text-sky-700 border-sky-200',
+  default: 'bg-[#F3EFE7] text-[#3F3F46] border-[#E6E1D6]',
+  primary: 'bg-[#0F3D3E]/[0.07] text-[#0F3D3E] border-[#0F3D3E]/15',
+  accent: 'bg-[#B45309]/[0.08] text-[#92400E] border-[#B45309]/20',
+  success: 'bg-emerald-50/80 text-emerald-800 border-emerald-200/80',
+  warning: 'bg-amber-50/80 text-amber-800 border-amber-200/80',
+  danger: 'bg-rose-50/80 text-rose-800 border-rose-200/80',
+  info: 'bg-sky-50/80 text-sky-800 border-sky-200/80',
 };
 
 export const Badge: React.FC<BadgeProps> = ({
@@ -426,7 +426,7 @@ export const Badge: React.FC<BadgeProps> = ({
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-medium',
+        'inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-medium tracking-[0.01em]',
         badgeVariantClasses[variant],
         className
       )}
@@ -592,11 +592,11 @@ export interface ProgressBarProps {
 }
 
 const progressBarColors: Record<ProgressVariant, string> = {
-  primary: 'bg-[#0F5C5C]',
-  accent: 'bg-[#D97706]',
-  success: 'bg-emerald-600',
-  warning: 'bg-amber-500',
-  danger: 'bg-rose-600',
+  primary: 'bg-[#0F3D3E]',
+  accent: 'bg-[#B45309]',
+  success: 'bg-emerald-700',
+  warning: 'bg-[#C27803]',
+  danger: 'bg-[#B91C1C]',
 };
 
 export const ProgressBar: React.FC<ProgressBarProps> = ({
@@ -613,15 +613,15 @@ export const ProgressBar: React.FC<ProgressBarProps> = ({
   return (
     <div className={cn('w-full space-y-1.5', className)}>
       {(label || showValue) && (
-        <div className="flex items-center justify-between text-xs font-medium text-slate-600">
+        <div className="flex items-center justify-between text-[12px] font-medium text-[#52525B] tabular-nums">
           <span>{label}</span>
-          {showValue && <span>{Math.round(percentage)}%</span>}
+          {showValue && <span className="text-[#18181B]">{Math.round(percentage)}%</span>}
         </div>
       )}
       <div
         className={cn(
-          'w-full overflow-hidden rounded-full bg-[#ECE9E1]',
-          size === 'sm' ? 'h-1.5' : 'h-2.5'
+          'w-full overflow-hidden rounded-full bg-[#EAE5DC]',
+          size === 'sm' ? 'h-1.5' : 'h-2'
         )}
       >
         <motion.div

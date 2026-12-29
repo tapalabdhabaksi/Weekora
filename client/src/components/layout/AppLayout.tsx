@@ -130,21 +130,21 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children, title }) => {
   ];
 
   const renderSidebarContent = () => (
-    <div className="flex h-full flex-col bg-white border-r border-[#E7E5E0]">
-      <div className="flex items-center justify-between px-5 h-16 border-b border-[#E7E5E0]">
+    <div className="flex h-full flex-col bg-[#F7F4EC] border-r border-[#E6E1D6]">
+      <div className="flex items-center justify-between px-5 h-16 border-b border-[#E6E1D6]">
         <Link
           to="/dashboard"
           onClick={() => setMobileOpen(false)}
           className="flex items-center gap-2.5 group"
         >
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#0F5C5C] text-white shadow-xs group-hover:bg-[#0B4646]">
-            <Compass className="h-5 w-5" />
+          <div className="flex h-8.5 w-8.5 items-center justify-center rounded-[10px] bg-[#0F3D3E] text-[#FAF8F4] shadow-[inset_0_1px_0_rgba(255,255,255,0.14)] group-hover:bg-[#0B2E2F] transition-colors">
+            <Compass className="h-4.5 w-4.5" />
           </div>
           <div>
-            <span className="block text-base font-bold tracking-tight text-slate-900 font-display leading-none">
+            <span className="block text-[15px] font-semibold tracking-[-0.02em] text-[#18181B] font-display leading-none">
               Weekora
             </span>
-            <span className="text-[11px] font-medium text-slate-500">
+            <span className="mt-0.5 block text-[11px] font-medium text-[#71717A]">
               Weekend Planner
             </span>
           </div>
@@ -152,14 +152,14 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children, title }) => {
         <button
           type="button"
           onClick={() => setMobileOpen(false)}
-          className="lg:hidden rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 cursor-pointer"
+          className="lg:hidden rounded-lg p-1.5 text-[#71717A] hover:bg-[#EDE8DD] hover:text-[#18181B] cursor-pointer"
           aria-label="Close menu"
         >
           <X className="h-5 w-5" />
         </button>
       </div>
 
-      <div className="flex-1 overflow-y-auto px-3 py-4 space-y-6">
+      <div className="flex-1 overflow-y-auto px-3 py-5 space-y-7">
         <nav className="space-y-1">
           {navItems.map((item) => {
             const Icon = item.icon;
@@ -169,13 +169,13 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children, title }) => {
                 key={item.to}
                 to={item.to}
                 onClick={() => setMobileOpen(false)}
-                className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium ${
+                className={`relative flex items-center gap-3 rounded-[10px] px-3 py-2 text-[13.5px] transition-colors ${
                   active
-                    ? 'bg-teal-50 text-[#0F5C5C]'
-                    : 'text-slate-600 hover:bg-[#F4F2EC] hover:text-slate-900'
+                    ? 'bg-[#EDE8DD] text-[#0F3D3E] font-semibold before:absolute before:left-0 before:top-2 before:bottom-2 before:w-[2.5px] before:rounded-r-full before:bg-[#0F3D3E]'
+                    : 'text-[#52525B] font-medium hover:bg-[#EFEBE2]/80 hover:text-[#18181B]'
                 }`}
               >
-                <Icon className="h-4 w-4 shrink-0" />
+                <Icon className={`h-4 w-4 shrink-0 ${active ? 'text-[#0F3D3E]' : 'text-[#71717A]'}`} />
                 {item.label}
               </Link>
             );
@@ -184,15 +184,15 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children, title }) => {
 
         <div>
           <div className="px-3 mb-2 flex items-center justify-between">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+            <span className="text-[11px] font-semibold uppercase tracking-[0.07em] text-[#71717A]">
               Active Trips
             </span>
-            <span className="text-[11px] text-slate-400">{quickTrips.length}</span>
+            <span className="text-[11px] font-medium tabular-nums text-[#71717A]">{quickTrips.length}</span>
           </div>
           {quickTrips.length === 0 ? (
-            <p className="px-3 text-xs text-slate-400">No trips yet.</p>
+            <p className="px-3 text-xs text-[#71717A]">No trips yet.</p>
           ) : (
-            <div className="space-y-1">
+            <div className="space-y-0.5">
               {quickTrips.map((trip) => {
                 const active = location.pathname === `/trips/${trip.id}`;
                 return (
@@ -200,13 +200,17 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children, title }) => {
                     key={trip.id}
                     to={`/trips/${trip.id}`}
                     onClick={() => setMobileOpen(false)}
-                    className={`flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm ${
+                    className={`flex items-center gap-2.5 rounded-[10px] px-3 py-2 text-[13px] transition-colors ${
                       active
-                        ? 'bg-[#0F5C5C] text-white font-medium'
-                        : 'text-slate-600 hover:bg-[#F4F2EC] hover:text-slate-900'
+                        ? 'bg-[#EDE8DD] text-[#0F3D3E] font-semibold'
+                        : 'text-[#52525B] hover:bg-[#EFEBE2]/80 hover:text-[#18181B]'
                     }`}
                   >
-                    <MapPin className="h-3.5 w-3.5 shrink-0 opacity-80" />
+                    <span
+                      className={`h-1.5 w-1.5 rounded-full shrink-0 ${
+                        active ? 'bg-[#0F3D3E]' : 'bg-[#C7BEB0]'
+                      }`}
+                    />
                     <span className="truncate">{trip.title}</span>
                   </Link>
                 );
@@ -216,18 +220,18 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children, title }) => {
         </div>
       </div>
 
-      <div className="p-3 border-t border-[#E7E5E0] bg-[#FAFAF8]">
+      <div className="p-3 border-t border-[#E6E1D6] bg-[#F3EFE7]/70">
         <Link
           to="/account"
           onClick={() => setMobileOpen(false)}
-          className="flex items-center gap-3 rounded-xl p-2 hover:bg-white transition-colors"
+          className="flex items-center gap-3 rounded-[10px] p-2 hover:bg-white/80 transition-colors"
         >
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-teal-100 text-xs font-bold text-[#0F5C5C]">
+          <div className="flex h-8.5 w-8.5 shrink-0 items-center justify-center rounded-full bg-[#0F3D3E] text-[11px] font-semibold text-[#FAF8F4]">
             {getInitials(user.fullName)}
           </div>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-semibold text-slate-900">{user.fullName}</p>
-            <p className="truncate text-xs text-slate-500">{user.email}</p>
+            <p className="truncate text-[13px] font-semibold text-[#18181B]">{user.fullName}</p>
+            <p className="truncate text-[11.5px] text-[#71717A]">{user.email}</p>
           </div>
         </Link>
       </div>
@@ -235,7 +239,7 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children, title }) => {
   );
 
   return (
-    <div className="min-h-screen bg-[#FAFAF8] flex">
+    <div className="min-h-screen bg-[#FAF8F4] flex">
       {/* Desktop Sidebar */}
       <aside className="hidden lg:block w-64 shrink-0 sticky top-0 h-screen">
         {renderSidebarContent()}
@@ -274,24 +278,24 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children, title }) => {
 
       {/* Main Content Column */}
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="sticky top-0 z-30 h-16 bg-white/90 backdrop-blur-md border-b border-[#E7E5E0] px-4 sm:px-6 flex items-center justify-between gap-4">
+        <header className="sticky top-0 z-30 h-16 bg-[#FAF8F4]/90 backdrop-blur-md border-b border-[#E6E1D6] px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
               aria-label="Open navigation menu"
-              className="lg:hidden rounded-lg p-2 text-slate-600 hover:bg-slate-100 cursor-pointer"
+              className="lg:hidden rounded-lg p-2 text-[#52525B] hover:bg-[#EDE8DD] cursor-pointer"
             >
               <Menu className="h-5 w-5" />
             </button>
             {title && (
-              <h1 className="text-lg font-semibold text-slate-900 font-display truncate">
+              <h1 className="text-[17px] font-semibold tracking-[-0.02em] text-[#18181B] font-display truncate">
                 {title}
               </h1>
             )}
           </div>
 
-          <div className="flex items-center gap-2.5 sm:gap-3">
+          <div className="flex items-center gap-2 sm:gap-2.5">
             {/* Notifications Bell Popover */}
             <div className="relative" ref={popoverRef}>
               <button
@@ -301,11 +305,11 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children, title }) => {
                   void loadSidebarAndNotifs();
                 }}
                 aria-label="Notifications"
-                className="relative rounded-xl p-2 text-slate-600 hover:bg-[#F4F2EC] hover:text-slate-900 cursor-pointer active:scale-95"
+                className="relative rounded-[10px] border border-transparent p-2 text-[#52525B] hover:border-[#E6E1D6] hover:bg-white hover:text-[#18181B] cursor-pointer transition-colors active:scale-95"
               >
-                <Bell className="h-5 w-5" />
+                <Bell className="h-4.5 w-4.5" />
                 {unreadCount > 0 && (
-                  <span className="absolute top-1 right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#D97706] px-1 text-[10px] font-bold text-white animate-pulse-soft shadow-xs">
+                  <span className="absolute top-1 right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#B45309] px-1 text-[10px] font-semibold text-[#FAF8F4] tabular-nums">
                     {unreadCount > 9 ? '9+' : unreadCount}
                   </span>
                 )}
@@ -404,12 +408,12 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children, title }) => {
             {/* Traveler Profile Avatar Quick Link */}
             <Link
               to="/account"
-              className="flex items-center gap-2 rounded-xl border border-[#E7E5E0] bg-[#FAFAF8] pl-1.5 pr-3 py-1 hover:border-[#0D9488]/40"
+              className="flex items-center gap-2 rounded-[10px] border border-[#E6E1D6] bg-white pl-1.5 pr-3 py-1 hover:border-[#CFC7B8] transition-colors"
             >
-              <div className="flex h-7 w-7 items-center justify-center rounded-full bg-[#0F5C5C] text-xs font-semibold text-white">
+              <div className="flex h-7 w-7 items-center justify-center rounded-full bg-[#0F3D3E] text-[11px] font-semibold text-[#FAF8F4]">
                 {getInitials(user.fullName)}
               </div>
-              <span className="hidden md:inline text-xs font-medium text-slate-700 max-w-[120px] truncate">
+              <span className="hidden md:inline text-[12.5px] font-medium text-[#27272A] max-w-[120px] truncate">
                 {user.fullName}
               </span>
             </Link>
