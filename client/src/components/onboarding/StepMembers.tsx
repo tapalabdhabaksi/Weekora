@@ -3,16 +3,14 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
   ArrowLeft,
   ArrowRight,
-  Heart,
   Minus,
   Plus,
-  User,
-  UserPlus,
   Users,
   X,
 } from 'lucide-react';
 import type { OnboardingGroupType } from '../../services/onboardingData';
 import { Badge, Button, Card, Input } from '../ui';
+import { LidoGroupTicket, type LidoGroupOption } from '../ui/LidoGroupTicket';
 
 export interface StepMembersProps {
   groupType: OnboardingGroupType;
@@ -29,50 +27,6 @@ export interface StepMembersProps {
   onNext: () => void;
 }
 
-const GROUP_OPTIONS: Array<{
-  type: OnboardingGroupType;
-  description: string;
-  defaultAdults: number;
-  defaultChildren: number;
-  icon: React.ReactNode;
-}> = [
-  {
-    type: 'Solo',
-    description: 'Just you',
-    defaultAdults: 1,
-    defaultChildren: 0,
-    icon: <User className="h-5 w-5" />,
-  },
-  {
-    type: 'Couple',
-    description: '2 adults',
-    defaultAdults: 2,
-    defaultChildren: 0,
-    icon: <Heart className="h-5 w-5" />,
-  },
-  {
-    type: 'Family',
-    description: 'Adults + kids',
-    defaultAdults: 2,
-    defaultChildren: 2,
-    icon: <Users className="h-5 w-5" />,
-  },
-  {
-    type: 'Friends',
-    description: 'Weekend squad',
-    defaultAdults: 4,
-    defaultChildren: 0,
-    icon: <Users className="h-5 w-5" />,
-  },
-  {
-    type: 'Custom Group',
-    description: 'Any size',
-    defaultAdults: 5,
-    defaultChildren: 0,
-    icon: <UserPlus className="h-5 w-5" />,
-  },
-];
-
 export const StepMembers: React.FC<StepMembersProps> = ({
   groupType,
   adults,
@@ -87,7 +41,7 @@ export const StepMembers: React.FC<StepMembersProps> = ({
 
   const totalTravelers = Math.max(1, adults) + Math.max(0, children);
 
-  const handleSelectGroup = (opt: (typeof GROUP_OPTIONS)[number]) => {
+  const handleSelectGroup = (opt: LidoGroupOption) => {
     onChange({
       groupType: opt.type,
       adults: opt.defaultAdults,
@@ -127,45 +81,13 @@ export const StepMembers: React.FC<StepMembersProps> = ({
         </p>
       </div>
 
-      {/* Group Type Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-        {GROUP_OPTIONS.map((opt) => {
-          const selected = groupType === opt.type;
-          return (
-            <motion.button
-              key={opt.type}
-              type="button"
-              whileTap={prefersReduced ? undefined : { scale: 0.96 }}
-              onClick={() => handleSelectGroup(opt)}
-              className={`rounded-2xl border p-3.5 text-left transition-all cursor-pointer flex flex-col gap-2 ${
-                selected
-                  ? 'border-[#0F5C5C] bg-teal-50/60 ring-2 ring-[#0D9488]/20'
-                  : 'border-[#E7E5E0] bg-white hover:bg-[#FAFAF8]'
-              }`}
-            >
-              <div
-                className={`flex h-9 w-9 items-center justify-center rounded-xl ${
-                  selected
-                    ? 'bg-[#0F5C5C] text-white'
-                    : 'bg-[#F7F6F2] text-slate-600'
-                }`}
-              >
-                {opt.icon}
-              </div>
-              <div>
-                <p
-                  className={`text-sm font-semibold ${
-                    selected ? 'text-[#0F5C5C]' : 'text-slate-900'
-                  }`}
-                >
-                  {opt.type}
-                </p>
-                <p className="text-[11px] text-slate-500">{opt.description}</p>
-              </div>
-            </motion.button>
-          );
-        })}
-      </div>
+      {/* 3D Lido Tear-Off Group Ticket */}
+      <LidoGroupTicket
+        selectedType={groupType}
+        adults={adults}
+        childrenCount={children}
+        onSelect={handleSelectGroup}
+      />
 
       {/* Adults & Children Steppers + Total Display */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
