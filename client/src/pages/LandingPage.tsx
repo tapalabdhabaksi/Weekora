@@ -8,6 +8,7 @@ import {
   GlyphMoundVoiceInput,
   type GlyphMoundVariant,
 } from '../components/ui/GlyphMoundVoiceInput';
+import { FlockBirdsCanvas } from '../components/ui/FlockBirdsCanvas';
 import { hasCompletedOnboarding } from '../services/onboardingData';
 
 interface DestinationCard {
@@ -121,14 +122,16 @@ export const LandingPage: React.FC = () => {
   const [email, setEmail] = useState('');
   const [subscribed, setSubscribed] = useState(false);
   const [voiceVariant, setVoiceVariant] = useState<GlyphMoundVariant>('glyph');
+  const heroRef = useRef<HTMLElement | null>(null);
+  const [lens, setLens] = useState({ x: 18, y: 44, visible: false });
 
-  // Interactive Wanderlust viewfinder lens state (desktop hero)
-  const heroRef = useRef<HTMLElement>(null);
-  const [lens, setLens] = useState<{ x: number; y: number; visible: boolean }>({
-    x: 56,
-    y: 54,
-    visible: false,
-  });
+  const handleHeroMouseMove = (e: React.MouseEvent<HTMLElement>) => {
+    if (prefersReduced || !heroRef.current) return;
+    const rect = heroRef.current.getBoundingClientRect();
+    const x = Math.max(12, Math.min(88, ((e.clientX - rect.left) / rect.width) * 100));
+    const y = Math.max(18, Math.min(82, ((e.clientY - rect.top) / rect.height) * 100));
+    setLens({ x, y, visible: true });
+  };
 
   useEffect(() => {
     setOnboarded(hasCompletedOnboarding());
@@ -140,18 +143,6 @@ export const LandingPage: React.FC = () => {
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
-
-  const handleHeroMouseMove = (e: React.MouseEvent<HTMLElement>) => {
-    if (prefersReduced || !heroRef.current) return;
-    const rect = heroRef.current.getBoundingClientRect();
-    const xPct = Math.max(12, Math.min(88, ((e.clientX - rect.left) / rect.width) * 100));
-    const yPct = Math.max(16, Math.min(84, ((e.clientY - rect.top) / rect.height) * 100));
-    setLens({ x: xPct, y: yPct, visible: true });
-  };
-
-  const handleHeroMouseLeave = () => {
-    setLens((prev) => ({ ...prev, visible: false }));
-  };
 
   const handleNewsletterSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -165,6 +156,9 @@ export const LandingPage: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-[#0A0C0B] text-[#F5F2EB] overflow-x-clip selection:bg-[#2DD4BF]/25 selection:text-[#FAF7F2]">
+      {/* Full-page Flockwise-inspired 3D flying birds ambient overlay */}
+      <FlockBirdsCanvas count={160} className="z-[15]" />
+
       {/* ─────────────────────────────────────────────────────────────────────
           WANDERLUST TOP NAVIGATION
          ───────────────────────────────────────────────────────────────────── */}
@@ -223,32 +217,27 @@ export const LandingPage: React.FC = () => {
       </header>
 
       {/* ─────────────────────────────────────────────────────────────────────
-          CHAPTER 1: WINDSWEPT HERO + INTERACTIVE VIEWFINDER LENS
+          CHAPTER 1: WANDERLUST HIGHLAND HERO
          ───────────────────────────────────────────────────────────────────── */}
       <section
         id="top"
         ref={heroRef}
         onMouseMove={handleHeroMouseMove}
-        onMouseLeave={handleHeroMouseLeave}
-        className="relative min-h-[92vh] sm:min-h-screen flex flex-col justify-end pb-16 sm:pb-24 pt-28 px-5 sm:px-8 lg:px-10 overflow-hidden bg-[#0A0C0B]"
+        onMouseLeave={() => setLens((prev) => ({ ...prev, visible: false }))}
+        className="relative min-h-[100svh] flex flex-col justify-end pt-28 pb-12 sm:pb-16 px-5 sm:px-8 lg:px-10 overflow-hidden bg-[#0A0C0B]"
       >
-        {/* Dark Windswept Highland Backdrop */}
+        {/* Highland Backdrop */}
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-cover bg-center scale-[1.03]"
+          className="absolute inset-0 bg-cover bg-center scale-[1.02]"
           style={{
             backgroundImage: `url(${HERO_BACKDROP})`,
-            filter: 'brightness(0.46) contrast(1.08) saturate(0.75)',
+            filter: 'brightness(0.45) contrast(1.06) saturate(0.82)',
           }}
         />
-        {/* Atmospheric Vignette */}
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-b from-[#0A0C0B]/60 via-transparent to-[#0A0C0B]"
-        />
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-r from-[#0A0C0B]/70 via-transparent to-[#0A0C0B]/40"
+          className="absolute inset-0 bg-gradient-to-b from-[#0A0C0B]/65 via-[#0A0C0B]/20 to-[#0A0C0B]"
         />
 
         {/* Wanderlust Interactive Viewfinder Lens (Desktop) */}
@@ -272,7 +261,6 @@ export const LandingPage: React.FC = () => {
                 filter: 'brightness(0.95) contrast(1.12) saturate(1.08)',
               }}
             />
-            {/* Fine Center Crosshair */}
             <div className="absolute inset-0 flex items-center justify-center">
               <div className="relative w-6 h-6">
                 <span className="absolute left-1/2 top-0 bottom-0 w-px bg-white/75 -translate-x-1/2" />
