@@ -17,6 +17,7 @@ import {
   X,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { GlassControls } from '../../context/GlassThemeContext';
 import { useToast } from '../../context/ToastContext';
 import * as dataService from '../../services/dataService';
 import type { AppNotification, NotificationType, Trip } from '../../types';
@@ -52,16 +53,16 @@ function formatRelativeTime(iso: string): string {
 function NotificationIcon({ type }: { type: NotificationType }) {
   switch (type) {
     case 'invite':
-      return <UserPlus className="h-4 w-4 text-sky-600" />;
+      return <UserPlus className="h-4 w-4 text-sky-500" />;
     case 'vote':
-      return <Vote className="h-4 w-4 text-amber-600" />;
+      return <Vote className="h-4 w-4 text-amber-500" />;
     case 'expense':
     case 'budget':
-      return <Wallet className="h-4 w-4 text-emerald-600" />;
+      return <Wallet className="h-4 w-4 text-emerald-500" />;
     case 'itinerary':
-      return <Sparkles className="h-4 w-4 text-[#0F5C5C]" />;
+      return <Sparkles className="h-4 w-4 text-[var(--gw-accent)]" />;
     default:
-      return <MapPin className="h-4 w-4 text-[#0F5C5C]" />;
+      return <MapPin className="h-4 w-4 text-[var(--gw-accent)]" />;
   }
 }
 
@@ -72,7 +73,7 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children, title }) => {
   const navigate = useNavigate();
   const prefersReduced = useReducedMotion();
 
-  const [mobileOpen, setMobileOpen] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [quickTrips, setQuickTrips] = useState<Trip[]>([]);
@@ -84,7 +85,7 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children, title }) => {
       dataService.getUserTrips(user.id),
     ]);
     setNotifications(notifs);
-    setQuickTrips(trips.slice(0, 5));
+    setQuickTrips(trips.slice(0, 6));
   }, [user.id]);
 
   useEffect(() => {
@@ -103,6 +104,8 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children, title }) => {
   }, [notifOpen]);
 
   const unreadCount = notifications.filter((n) => !n.read).length;
+  const latestTrip = quickTrips[0];
+  const isTripRoute = location.pathname.startsWith('/trips/');
 
   const handleMarkRead = async (notif: AppNotification) => {
     if (!notif.read) {
@@ -125,41 +128,41 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children, title }) => {
 
   const navItems = [
     { label: 'Dashboard', to: '/dashboard', icon: LayoutDashboard },
+    { label: 'Guided Planner', to: '/plan-mode', icon: Sparkles },
     { label: 'Profile & Preferences', to: '/account', icon: Settings },
-    { label: 'Product Tour', to: '/', icon: Compass },
   ];
 
-  const renderSidebarContent = () => (
-    <div className="flex h-full flex-col bg-[#F7F4EC] border-r border-[#E6E1D6]">
-      <div className="flex items-center justify-between px-5 h-16 border-b border-[#E6E1D6]">
+  const renderDrawerContent = () => (
+    <div className="flex h-full flex-col glass-popover rounded-r-[24px] rounded-l-none border-l-0">
+      <div className="flex items-center justify-between px-5 h-16 border-b border-[var(--gw-divider)]">
         <Link
           to="/dashboard"
-          onClick={() => setMobileOpen(false)}
-          className="flex items-center gap-2.5 group"
+          onClick={() => setDrawerOpen(false)}
+          className="flex items-center gap-2.5"
         >
-          <div className="flex h-8.5 w-8.5 items-center justify-center rounded-[10px] bg-[#0F3D3E] text-[#FAF8F4] shadow-[inset_0_1px_0_rgba(255,255,255,0.14)] group-hover:bg-[#0B2E2F] transition-colors">
-            <Compass className="h-4.5 w-4.5" />
+          <div className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-[var(--gw-brand)] text-[var(--gw-brand-ink)] shadow-xs">
+            <Compass className="h-5 w-5" />
           </div>
           <div>
-            <span className="block text-[15px] font-semibold tracking-[-0.02em] text-[#18181B] font-display leading-none">
+            <span className="block text-base font-bold tracking-tight text-[var(--gw-ink)] font-display leading-none">
               Weekora
             </span>
-            <span className="mt-0.5 block text-[11px] font-medium text-[#71717A]">
+            <span className="text-[11px] font-medium text-[var(--gw-muted)]">
               Weekend Planner
             </span>
           </div>
         </Link>
         <button
           type="button"
-          onClick={() => setMobileOpen(false)}
-          className="lg:hidden rounded-lg p-1.5 text-[#71717A] hover:bg-[#EDE8DD] hover:text-[#18181B] cursor-pointer"
-          aria-label="Close menu"
+          onClick={() => setDrawerOpen(false)}
+          className="rounded-lg p-1.5 text-[var(--gw-muted)] hover:bg-[var(--gw-rail-active)] hover:text-[var(--gw-ink)] cursor-pointer"
+          aria-label="Close navigation drawer"
         >
           <X className="h-5 w-5" />
         </button>
       </div>
 
-      <div className="flex-1 overflow-y-auto px-3 py-5 space-y-7">
+      <div className="flex-1 overflow-y-auto px-3 py-4 space-y-6">
         <nav className="space-y-1">
           {navItems.map((item) => {
             const Icon = item.icon;
@@ -168,14 +171,14 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children, title }) => {
               <Link
                 key={item.to}
                 to={item.to}
-                onClick={() => setMobileOpen(false)}
-                className={`relative flex items-center gap-3 rounded-[10px] px-3 py-2 text-[13.5px] transition-colors ${
+                onClick={() => setDrawerOpen(false)}
+                className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all ${
                   active
-                    ? 'bg-[#EDE8DD] text-[#0F3D3E] font-semibold before:absolute before:left-0 before:top-2 before:bottom-2 before:w-[2.5px] before:rounded-r-full before:bg-[#0F3D3E]'
-                    : 'text-[#52525B] font-medium hover:bg-[#EFEBE2]/80 hover:text-[#18181B]'
+                    ? 'bg-[var(--gw-rail-active)] text-[var(--gw-ink)] font-semibold'
+                    : 'text-[var(--gw-muted)] hover:bg-[var(--gw-rail-active)] hover:text-[var(--gw-ink)]'
                 }`}
               >
-                <Icon className={`h-4 w-4 shrink-0 ${active ? 'text-[#0F3D3E]' : 'text-[#71717A]'}`} />
+                <Icon className="h-4 w-4 shrink-0" />
                 {item.label}
               </Link>
             );
@@ -184,33 +187,29 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children, title }) => {
 
         <div>
           <div className="px-3 mb-2 flex items-center justify-between">
-            <span className="text-[11px] font-semibold uppercase tracking-[0.07em] text-[#71717A]">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--gw-muted)]">
               Active Trips
             </span>
-            <span className="text-[11px] font-medium tabular-nums text-[#71717A]">{quickTrips.length}</span>
+            <span className="text-[11px] text-[var(--gw-muted)]">{quickTrips.length}</span>
           </div>
           {quickTrips.length === 0 ? (
-            <p className="px-3 text-xs text-[#71717A]">No trips yet.</p>
+            <p className="px-3 text-xs text-[var(--gw-muted)]">No trips yet.</p>
           ) : (
-            <div className="space-y-0.5">
+            <div className="space-y-1">
               {quickTrips.map((trip) => {
                 const active = location.pathname === `/trips/${trip.id}`;
                 return (
                   <Link
                     key={trip.id}
                     to={`/trips/${trip.id}`}
-                    onClick={() => setMobileOpen(false)}
-                    className={`flex items-center gap-2.5 rounded-[10px] px-3 py-2 text-[13px] transition-colors ${
+                    onClick={() => setDrawerOpen(false)}
+                    className={`flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm transition-all ${
                       active
-                        ? 'bg-[#EDE8DD] text-[#0F3D3E] font-semibold'
-                        : 'text-[#52525B] hover:bg-[#EFEBE2]/80 hover:text-[#18181B]'
+                        ? 'bg-[var(--gw-brand)] text-[var(--gw-brand-ink)] font-medium'
+                        : 'text-[var(--gw-muted)] hover:bg-[var(--gw-rail-active)] hover:text-[var(--gw-ink)]'
                     }`}
                   >
-                    <span
-                      className={`h-1.5 w-1.5 rounded-full shrink-0 ${
-                        active ? 'bg-[#0F3D3E]' : 'bg-[#C7BEB0]'
-                      }`}
-                    />
+                    <MapPin className="h-3.5 w-3.5 shrink-0 opacity-85" />
                     <span className="truncate">{trip.title}</span>
                   </Link>
                 );
@@ -220,18 +219,20 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children, title }) => {
         </div>
       </div>
 
-      <div className="p-3 border-t border-[#E6E1D6] bg-[#F3EFE7]/70">
+      <div className="p-3 border-t border-[var(--gw-divider)]">
         <Link
           to="/account"
-          onClick={() => setMobileOpen(false)}
-          className="flex items-center gap-3 rounded-[10px] p-2 hover:bg-white/80 transition-colors"
+          onClick={() => setDrawerOpen(false)}
+          className="flex items-center gap-3 rounded-xl p-2 hover:bg-[var(--gw-rail-active)] transition-colors"
         >
-          <div className="flex h-8.5 w-8.5 shrink-0 items-center justify-center rounded-full bg-[#0F3D3E] text-[11px] font-semibold text-[#FAF8F4]">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--gw-brand)] text-xs font-bold text-[var(--gw-brand-ink)]">
             {getInitials(user.fullName)}
           </div>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-[13px] font-semibold text-[#18181B]">{user.fullName}</p>
-            <p className="truncate text-[11.5px] text-[#71717A]">{user.email}</p>
+            <p className="truncate text-sm font-semibold text-[var(--gw-ink)]">
+              {user.fullName}
+            </p>
+            <p className="truncate text-xs text-[var(--gw-muted)]">{user.email}</p>
           </div>
         </Link>
       </div>
@@ -239,63 +240,56 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children, title }) => {
   );
 
   return (
-    <div className="min-h-screen bg-[#FAF8F4] flex">
-      {/* Desktop Sidebar */}
-      <aside className="hidden lg:block w-64 shrink-0 sticky top-0 h-screen">
-        {renderSidebarContent()}
-      </aside>
-
-      {/* Mobile Drawer with AnimatePresence */}
-      <AnimatePresence>
-        {mobileOpen && (
-          <motion.div
-            key="mobile-drawer-backdrop"
-            initial={prefersReduced ? { opacity: 1 } : { opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={prefersReduced ? { opacity: 0 } : { opacity: 0 }}
-            transition={{ duration: 0.2 }}
-            className="fixed inset-0 z-50 lg:hidden flex bg-slate-900/40 backdrop-blur-[2px]"
-            onClick={() => setMobileOpen(false)}
-          >
-            <motion.div
-              key="mobile-drawer-panel"
-              initial={prefersReduced ? { x: 0 } : { x: '-100%' }}
-              animate={{ x: 0 }}
-              exit={prefersReduced ? { x: 0 } : { x: '-100%' }}
-              transition={
-                prefersReduced
-                  ? { duration: 0 }
-                  : { type: 'spring', stiffness: 360, damping: 34 }
-              }
-              className="w-72 max-w-[85vw] h-full shadow-2xl"
-              onClick={(e) => e.stopPropagation()}
-            >
-              {renderSidebarContent()}
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* Main Content Column */}
-      <div className="flex-1 flex flex-col min-w-0">
-        <header className="sticky top-0 z-30 h-16 bg-[#FAF8F4]/90 backdrop-blur-md border-b border-[#E6E1D6] px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3 min-w-0">
+    <div className="min-h-screen bg-transparent text-[var(--gw-ink)]">
+      {/* Centered Floating Glass Workspace Shell */}
+      <div className="max-w-[1320px] mx-auto px-3 sm:px-6 py-4 sm:py-7 min-h-screen flex flex-col">
+        {/* Floating Glass Topbar */}
+        <motion.header
+          initial={prefersReduced ? { opacity: 1 } : { opacity: 0, y: -8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={
+            prefersReduced
+              ? { duration: 0 }
+              : { duration: 0.34, ease: [0.22, 1, 0.36, 1] }
+          }
+          className="gw-glass rounded-[20px] h-[62px] px-3.5 sm:px-5 mb-4 flex items-center justify-between gap-3 relative z-30"
+        >
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
             <button
               type="button"
-              onClick={() => setMobileOpen(true)}
+              onClick={() => setDrawerOpen(true)}
               aria-label="Open navigation menu"
-              className="lg:hidden rounded-lg p-2 text-[#52525B] hover:bg-[#EDE8DD] cursor-pointer"
+              className="lg:hidden rounded-xl p-2 text-[var(--gw-ink)] hover:bg-[var(--gw-rail-active)] cursor-pointer"
             >
               <Menu className="h-5 w-5" />
             </button>
-            {title && (
-              <h1 className="text-[17px] font-semibold tracking-[-0.02em] text-[#18181B] font-display truncate">
-                {title}
-              </h1>
-            )}
+
+            <Link to="/dashboard" className="flex items-center gap-2.5 shrink-0 group">
+              <motion.div
+                whileHover={prefersReduced ? undefined : { rotate: 180 }}
+                transition={{ type: 'spring', stiffness: 260, damping: 18 }}
+                className="flex h-8 w-8 items-center justify-center rounded-[9px] bg-[var(--gw-brand)] text-[var(--gw-brand-ink)] shadow-xs"
+              >
+                <Compass className="h-4 w-4" />
+              </motion.div>
+              <span className="text-base font-bold tracking-tight text-[var(--gw-ink)] font-display">
+                Weekora
+              </span>
+            </Link>
+
+            <span
+              className="hidden sm:inline-block h-4 w-px bg-[var(--gw-divider)]"
+              aria-hidden="true"
+            />
+            <span className="hidden sm:inline-block text-xs sm:text-sm font-medium text-[var(--gw-muted)] truncate max-w-[240px]">
+              {title || 'Weekend Planner'}
+            </span>
           </div>
 
-          <div className="flex items-center gap-2 sm:gap-2.5">
+          <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+            {/* Live Adjustable Glass Controls + Light/Dark Toggle */}
+            <GlassControls />
+
             {/* Notifications Bell Popover */}
             <div className="relative" ref={popoverRef}>
               <button
@@ -305,11 +299,11 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children, title }) => {
                   void loadSidebarAndNotifs();
                 }}
                 aria-label="Notifications"
-                className="relative rounded-[10px] border border-transparent p-2 text-[#52525B] hover:border-[#E6E1D6] hover:bg-white hover:text-[#18181B] cursor-pointer transition-colors active:scale-95"
+                className="relative rounded-xl p-2 text-[var(--gw-ink)] hover:bg-[var(--gw-rail-active)] cursor-pointer active:scale-95"
               >
-                <Bell className="h-4.5 w-4.5" />
+                <Bell className="h-[18px] w-[18px]" />
                 {unreadCount > 0 && (
-                  <span className="absolute top-1 right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#B45309] px-1 text-[10px] font-semibold text-[#FAF8F4] tabular-nums">
+                  <span className="absolute top-1 right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--gw-brand)] px-1 text-[10px] font-bold text-[var(--gw-brand-ink)] animate-pulse-soft shadow-xs">
                     {unreadCount > 9 ? '9+' : unreadCount}
                   </span>
                 )}
@@ -335,11 +329,13 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children, title }) => {
                         ? { duration: 0 }
                         : { type: 'spring', stiffness: 450, damping: 30 }
                     }
-                    className="origin-top-right absolute right-0 mt-2 w-80 sm:w-96 rounded-2xl border border-[#E7E5E0] bg-white shadow-xl overflow-hidden z-50"
+                    className="origin-top-right absolute right-0 mt-2 w-80 sm:w-96 glass-popover overflow-hidden z-50"
                   >
-                    <div className="flex items-center justify-between px-4 py-3 border-b border-[#E7E5E0] bg-[#FAFAF8]">
+                    <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--gw-divider)]">
                       <div className="flex items-center gap-2">
-                        <span className="text-sm font-semibold text-slate-900">Notifications</span>
+                        <span className="text-sm font-semibold text-[var(--gw-ink)]">
+                          Notifications
+                        </span>
                         {unreadCount > 0 && (
                           <Badge variant="accent">{unreadCount} new</Badge>
                         )}
@@ -348,7 +344,7 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children, title }) => {
                         <button
                           type="button"
                           onClick={handleMarkAllRead}
-                          className="inline-flex items-center gap-1 text-xs font-medium text-[#0F5C5C] hover:underline cursor-pointer"
+                          className="inline-flex items-center gap-1 text-xs font-medium text-[var(--gw-accent)] hover:underline cursor-pointer"
                         >
                           <CheckCheck className="h-3.5 w-3.5" />
                           Mark all read
@@ -356,9 +352,9 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children, title }) => {
                       )}
                     </div>
 
-                    <div className="max-h-80 overflow-y-auto divide-y divide-[#F1EFEA]">
+                    <div className="max-h-80 overflow-y-auto divide-y divide-[var(--gw-divider)]">
                       {notifications.length === 0 ? (
-                        <div className="px-4 py-8 text-center text-sm text-slate-500">
+                        <div className="px-4 py-8 text-center text-sm text-[var(--gw-muted)]">
                           You’re all caught up!
                         </div>
                       ) : (
@@ -367,34 +363,34 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children, title }) => {
                             key={notif.id}
                             type="button"
                             onClick={() => void handleMarkRead(notif)}
-                            className={`w-full text-left px-4 py-3 flex items-start gap-3 hover:bg-[#FAFAF8] cursor-pointer ${
-                              notif.read ? 'opacity-70' : 'bg-teal-50/30'
+                            className={`w-full text-left px-4 py-3 flex items-start gap-3 hover:bg-[var(--gw-rail-active)] cursor-pointer ${
+                              notif.read ? 'opacity-70' : ''
                             }`}
                           >
-                            <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#F4F2EC]">
+                            <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[var(--gw-rail-active)]">
                               <NotificationIcon type={notif.type} />
                             </div>
                             <div className="min-w-0 flex-1">
                               <div className="flex items-center justify-between gap-2">
-                                <p className="text-xs font-semibold text-slate-900 truncate">
+                                <p className="text-xs font-semibold text-[var(--gw-ink)] truncate">
                                   {notif.title}
                                 </p>
-                                <span className="text-[10px] text-slate-400 shrink-0">
+                                <span className="text-[10px] text-[var(--gw-muted)] shrink-0">
                                   {formatRelativeTime(notif.createdAt)}
                                 </span>
                               </div>
-                              <p className="mt-0.5 text-xs text-slate-600 line-clamp-2">
+                              <p className="mt-0.5 text-xs text-[var(--gw-muted)] line-clamp-2">
                                 {notif.message}
                               </p>
                             </div>
                             {!notif.read && (
                               <span
                                 title="Unread"
-                                className="mt-1.5 h-2 w-2 rounded-full bg-[#0F5C5C] shrink-0 animate-pulse-soft"
+                                className="mt-1.5 h-2 w-2 rounded-full bg-[var(--gw-brand)] shrink-0 animate-pulse-soft"
                               />
                             )}
                             {notif.read && (
-                              <Check className="mt-1 h-3.5 w-3.5 text-slate-300 shrink-0" />
+                              <Check className="mt-1 h-3.5 w-3.5 text-[var(--gw-muted)] shrink-0" />
                             )}
                           </button>
                         ))
@@ -405,25 +401,249 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children, title }) => {
               </AnimatePresence>
             </div>
 
-            {/* Traveler Profile Avatar Quick Link */}
+            {/* User Avatar Quick Link */}
             <Link
               to="/account"
-              className="flex items-center gap-2 rounded-[10px] border border-[#E6E1D6] bg-white pl-1.5 pr-3 py-1 hover:border-[#CFC7B8] transition-colors"
+              title={user.fullName}
+              className="flex items-center gap-2 glass-pill pl-1 pr-2.5 py-1 hover:bg-[var(--gw-rail-active)] transition-all"
             >
-              <div className="flex h-7 w-7 items-center justify-center rounded-full bg-[#0F3D3E] text-[11px] font-semibold text-[#FAF8F4]">
+              <div className="flex h-7 w-7 items-center justify-center rounded-full bg-[var(--gw-brand)] text-xs font-semibold text-[var(--gw-brand-ink)]">
                 {getInitials(user.fullName)}
               </div>
-              <span className="hidden md:inline text-[12.5px] font-medium text-[#27272A] max-w-[120px] truncate">
+              <span className="hidden md:inline text-xs font-medium text-[var(--gw-ink)] max-w-[110px] truncate">
                 {user.fullName}
               </span>
             </Link>
           </div>
-        </header>
+        </motion.header>
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
-          {children}
-        </main>
+        {/* Stage: Floating Glass Icon Rail + Floating Rounded Main Glass Stage */}
+        <div className="flex gap-4 items-start flex-1">
+          {/* Desktop Floating Glass Icon Rail */}
+          <aside
+            aria-label="Primary navigation rail"
+            className="hidden lg:flex flex-col items-center gap-2 w-[52px] py-2 px-1.5 rounded-[24px] gw-glass sticky top-6 mt-8 flex-none"
+          >
+            {[
+              {
+                key: 'dashboard',
+                to: '/dashboard',
+                title: 'Dashboard',
+                active: location.pathname === '/dashboard',
+                icon: LayoutDashboard,
+              },
+              {
+                key: 'plan-mode',
+                to: '/plan-mode',
+                title: 'Guided Trip Planner',
+                active: location.pathname === '/plan-mode',
+                icon: Sparkles,
+              },
+            ].map((item) => {
+              const Icon = item.icon;
+              return (
+                <motion.div
+                  key={item.key}
+                  whileHover={prefersReduced ? undefined : { scale: 1.08 }}
+                  whileTap={prefersReduced ? undefined : { scale: 0.94 }}
+                  className="relative"
+                >
+                  <Link
+                    to={item.to}
+                    title={item.title}
+                    aria-label={item.title}
+                    className={`relative flex h-10 w-10 items-center justify-center rounded-full transition-colors ${
+                      item.active
+                        ? 'text-[var(--gw-ink)]'
+                        : 'text-[var(--gw-muted)] hover:text-[var(--gw-ink)]'
+                    }`}
+                  >
+                    {item.active && (
+                      <motion.span
+                        layoutId="gwRailActive"
+                        transition={
+                          prefersReduced
+                            ? { duration: 0 }
+                            : { type: 'spring', stiffness: 420, damping: 32 }
+                        }
+                        className="absolute inset-0 rounded-full bg-[var(--gw-rail-active)] shadow-xs"
+                      />
+                    )}
+                    <Icon className="relative z-10 h-[18px] w-[18px]" />
+                  </Link>
+                </motion.div>
+              );
+            })}
+
+            <motion.button
+              type="button"
+              onClick={() => setDrawerOpen(true)}
+              whileHover={prefersReduced ? undefined : { scale: 1.08 }}
+              whileTap={prefersReduced ? undefined : { scale: 0.94 }}
+              title="Active Trips"
+              aria-label="Active Trips"
+              className={`relative flex h-10 w-10 items-center justify-center rounded-full transition-colors cursor-pointer ${
+                isTripRoute
+                  ? 'text-[var(--gw-ink)]'
+                  : 'text-[var(--gw-muted)] hover:text-[var(--gw-ink)]'
+              }`}
+            >
+              {isTripRoute && (
+                <motion.span
+                  layoutId="gwRailActive"
+                  transition={
+                    prefersReduced
+                      ? { duration: 0 }
+                      : { type: 'spring', stiffness: 420, damping: 32 }
+                  }
+                  className="absolute inset-0 rounded-full bg-[var(--gw-rail-active)] shadow-xs"
+                />
+              )}
+              <MapPin className="relative z-10 h-[18px] w-[18px]" />
+            </motion.button>
+
+            <motion.div
+              whileHover={prefersReduced ? undefined : { scale: 1.08 }}
+              whileTap={prefersReduced ? undefined : { scale: 0.94 }}
+              className="relative"
+            >
+              <Link
+                to="/account"
+                title="Profile & Preferences"
+                aria-label="Profile & Preferences"
+                className={`relative flex h-10 w-10 items-center justify-center rounded-full transition-colors ${
+                  location.pathname === '/account'
+                    ? 'text-[var(--gw-ink)]'
+                    : 'text-[var(--gw-muted)] hover:text-[var(--gw-ink)]'
+                }`}
+              >
+                {location.pathname === '/account' && (
+                  <motion.span
+                    layoutId="gwRailActive"
+                    transition={
+                      prefersReduced
+                        ? { duration: 0 }
+                        : { type: 'spring', stiffness: 420, damping: 32 }
+                    }
+                    className="absolute inset-0 rounded-full bg-[var(--gw-rail-active)] shadow-xs"
+                  />
+                )}
+                <Settings className="relative z-10 h-[18px] w-[18px]" />
+              </Link>
+            </motion.div>
+          </aside>
+
+          {/* Floating Rounded Main Glass Stage */}
+          <main className="flex-1 min-w-0 gw-glass rounded-[24px] sm:rounded-[27px] p-4 sm:p-7 pb-8 relative flex flex-col">
+            <div className="flex-1">{children}</div>
+
+            {/* Floating Bottom Glass Dock */}
+            <nav
+              aria-label="Quick workspace dock"
+              className="hidden md:flex items-center gap-1 rounded-full p-1.5 gw-glass sticky bottom-4 mx-auto w-fit mt-8 z-20"
+            >
+              {[
+                {
+                  key: 'dock-dashboard',
+                  to: '/dashboard',
+                  label: 'Dashboard',
+                  active: location.pathname === '/dashboard',
+                  icon: LayoutDashboard,
+                },
+                {
+                  key: 'dock-planner',
+                  to: '/plan-mode',
+                  label: 'Guided Planner',
+                  active: location.pathname === '/plan-mode',
+                  icon: Sparkles,
+                },
+                ...(latestTrip
+                  ? [
+                      {
+                        key: 'dock-trip',
+                        to: `/trips/${latestTrip.id}`,
+                        label: latestTrip.title,
+                        active: isTripRoute,
+                        icon: MapPin,
+                      },
+                    ]
+                  : []),
+                {
+                  key: 'dock-profile',
+                  to: '/account',
+                  label: 'Profile',
+                  active: location.pathname === '/account',
+                  icon: Settings,
+                },
+              ].map((item) => {
+                const Icon = item.icon;
+                return (
+                  <motion.div
+                    key={item.key}
+                    whileHover={prefersReduced ? undefined : { y: -2 }}
+                    whileTap={prefersReduced ? undefined : { scale: 0.96 }}
+                    className="relative"
+                  >
+                    <Link
+                      to={item.to}
+                      className={`relative inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors max-w-[190px] ${
+                        item.active
+                          ? 'text-[var(--gw-brand-ink)]'
+                          : 'text-[var(--gw-ink)] hover:bg-[var(--gw-rail-active)]'
+                      }`}
+                    >
+                      {item.active && (
+                        <motion.span
+                          layoutId="gwDockActive"
+                          transition={
+                            prefersReduced
+                              ? { duration: 0 }
+                              : { type: 'spring', stiffness: 420, damping: 32 }
+                          }
+                          className="absolute inset-0 rounded-full bg-[var(--gw-brand)] shadow-xs"
+                        />
+                      )}
+                      <Icon className="relative z-10 h-3.5 w-3.5 shrink-0" />
+                      <span className="relative z-10 truncate">{item.label}</span>
+                    </Link>
+                  </motion.div>
+                );
+              })}
+            </nav>
+          </main>
+        </div>
       </div>
+
+      {/* Slide-in Navigation & Active Trips Drawer (Mobile + Desktop Rail Trips button) */}
+      <AnimatePresence>
+        {drawerOpen && (
+          <motion.div
+            key="nav-drawer-backdrop"
+            initial={prefersReduced ? { opacity: 1 } : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={prefersReduced ? { opacity: 0 } : { opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            className="fixed inset-0 z-50 flex bg-black/45 backdrop-blur-sm"
+            onClick={() => setDrawerOpen(false)}
+          >
+            <motion.div
+              key="nav-drawer-panel"
+              initial={prefersReduced ? { x: 0 } : { x: '-100%' }}
+              animate={{ x: 0 }}
+              exit={prefersReduced ? { x: 0 } : { x: '-100%' }}
+              transition={
+                prefersReduced
+                  ? { duration: 0 }
+                  : { type: 'spring', stiffness: 360, damping: 34 }
+              }
+              className="w-72 max-w-[85vw] h-full shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {renderDrawerContent()}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 };
