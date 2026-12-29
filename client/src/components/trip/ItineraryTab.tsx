@@ -644,17 +644,17 @@ export const ItineraryTab: React.FC<ItineraryTabProps> = ({
                     ? { duration: 0 }
                     : { type: 'spring', stiffness: 360, damping: 26 }
                 }
-                className="rounded-2xl border border-emerald-200 bg-gradient-to-r from-emerald-50 via-teal-50/70 to-emerald-50 px-5 py-4 flex flex-wrap items-center justify-between gap-3"
+                className="rounded-2xl border border-emerald-500/30 bg-emerald-500/12 px-5 py-4 flex flex-wrap items-center justify-between gap-3"
               >
                 <div className="flex items-center gap-3">
                   <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-xs shrink-0">
                     <CheckCircle2 className="h-5 w-5" />
                   </div>
                   <div>
-                    <p className="text-sm font-semibold text-emerald-950 font-display">
+                    <p className="text-sm font-semibold text-[var(--gw-ink)] font-display">
                       Final Weekend Itinerary Confirmed!
                     </p>
-                    <p className="text-xs text-emerald-800">
+                    <p className="text-xs text-[var(--gw-muted)]">
                       Locked in for {trip.destination} ({localDays.length}{' '}
                       {localDays.length === 1 ? 'day' : 'days'})
                       {itinerary.confirmedAt

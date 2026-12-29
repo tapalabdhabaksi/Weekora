@@ -79,7 +79,7 @@ function HotelThumbnail({ src, alt }: { src?: string; alt: string }) {
 
   if (!src || failed) {
     return (
-      <div className="h-40 w-full rounded-xl bg-gradient-to-br from-amber-50/70 via-[#F7F6F2] to-teal-50/70 border border-[#E7E5E0] flex flex-col items-center justify-center text-slate-400">
+      <div className="h-40 w-full rounded-xl bg-[var(--gw-input-bg)] border border-[var(--gw-border)] flex flex-col items-center justify-center text-[var(--gw-muted)]">
         <ImageOff className="h-6 w-6 mb-1 opacity-60" />
         <span className="text-[11px] font-medium">Stay Preview</span>
       </div>

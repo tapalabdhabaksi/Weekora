@@ -33,6 +33,7 @@ import { UnplannedStepStays } from '../components/unplanned/UnplannedStepStays';
 import { UnplannedStepTransport } from '../components/unplanned/UnplannedStepTransport';
 import { UnplannedStepWeather } from '../components/unplanned/UnplannedStepWeather';
 import { useAuth } from '../context/AuthContext';
+import { GlassControls } from '../context/GlassThemeContext';
 import { useToast } from '../context/ToastContext';
 import * as dataService from '../services/dataService';
 import {
@@ -429,103 +430,105 @@ export const UnplannedOnboardingPage: React.FC = () => {
   const progressPercent = (step / STEPS.length) * 100;
 
   return (
-    <div className="min-h-screen bg-[#FAFAF8] text-slate-900 flex flex-col">
-      {/* Top Progress Header */}
-      <header className="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-[#E7E5E0]">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#0F5C5C] text-white shadow-xs">
-              <Compass className="h-5 w-5" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="text-base font-bold tracking-tight font-display text-slate-900 leading-none">
-                  Weekora
-                </span>
-                <Badge variant="accent" className="hidden sm:inline-flex text-[10px] py-0.5">
-                  <Sparkles className="h-3 w-3" />
-                  Unplanned AI Discovery
-                </Badge>
+    <div className="min-h-screen bg-transparent text-[var(--gw-ink)] flex flex-col">
+      {/* Floating Glass Top Progress Header */}
+      <div className="sticky top-0 z-30 max-w-6xl w-full mx-auto px-4 sm:px-6 pt-3">
+        <header className="gw-glass rounded-[20px] overflow-visible">
+          <div className="px-4 sm:px-5 h-16 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-[var(--gw-accent)] text-[var(--gw-accent-ink)] shadow-xs">
+                <Compass className="h-5 w-5" />
               </div>
-              <span className="text-[11px] font-medium text-slate-500">
-                Step {step} of {STEPS.length} · {STEPS[step - 1].label}
-              </span>
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="text-base font-bold tracking-tight font-display text-[var(--gw-ink)] leading-none">
+                    Weekora
+                  </span>
+                  <Badge variant="accent" className="hidden sm:inline-flex text-[10px] py-0.5">
+                    <Sparkles className="h-3 w-3" />
+                    Unplanned AI Discovery
+                  </Badge>
+                </div>
+                <span className="text-[11px] font-medium text-[var(--gw-muted)]">
+                  Step {step} of {STEPS.length} · {STEPS[step - 1].label}
+                </span>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2 sm:gap-3">
+              <GlassControls />
+              <Link
+                to="/plan-mode"
+                className="inline-flex items-center gap-1 text-xs font-medium text-[var(--gw-muted)] hover:text-[var(--gw-ink)]"
+              >
+                <ArrowLeftRight className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Mode</span>
+              </Link>
+              <button
+                type="button"
+                onClick={handleSkipToDashboard}
+                className="inline-flex items-center gap-1 text-xs font-medium text-[var(--gw-muted)] hover:text-[var(--gw-ink)] cursor-pointer"
+              >
+                <span className="hidden sm:inline">Skip</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </button>
             </div>
           </div>
 
-          <div className="flex items-center gap-3 sm:gap-4">
-            <Link
-              to="/plan-mode"
-              className="inline-flex items-center gap-1 text-xs font-medium text-slate-600 hover:text-[#0F5C5C]"
-            >
-              <ArrowLeftRight className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Change Mode</span>
-              <span className="sm:hidden">Mode</span>
-            </Link>
-            <button
-              type="button"
-              onClick={handleSkipToDashboard}
-              className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-[#0F5C5C] cursor-pointer"
-            >
-              Skip to Dashboard
-              <ArrowRight className="h-3.5 w-3.5" />
-            </button>
+          {/* Scrollable Step Pills Bar */}
+          <div className="px-4 sm:px-5 py-2 border-t border-[var(--gw-border)] overflow-x-auto">
+            <div className="flex items-center gap-1.5 min-w-max">
+              {STEPS.map((s) => {
+                const Icon = s.icon;
+                const isCurrent = step === s.id;
+                const isCompleted = step > s.id;
+                const isReachable = s.id <= maxStepReached;
+
+                return (
+                  <button
+                    key={s.id}
+                    type="button"
+                    disabled={!isReachable}
+                    onClick={() => isReachable && goToStep(s.id)}
+                    className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium transition-all whitespace-nowrap ${
+                      isCurrent
+                        ? 'bg-[var(--gw-accent)] text-[var(--gw-accent-ink)] shadow-xs'
+                        : isCompleted
+                          ? 'bg-[var(--gw-input-bg)] text-[var(--gw-ink)] border border-[var(--gw-border)] hover:opacity-90 cursor-pointer'
+                          : isReachable
+                            ? 'text-[var(--gw-muted)] hover:bg-[var(--gw-input-bg)] cursor-pointer'
+                            : 'text-[var(--gw-muted)] opacity-45 cursor-not-allowed'
+                    }`}
+                  >
+                    {isCompleted ? (
+                      <Check className="h-3 w-3" />
+                    ) : (
+                      <Icon className="h-3 w-3" />
+                    )}
+                    <span>
+                      {s.id}. {s.label}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
-        </div>
 
-        {/* Scrollable Step Pills Bar */}
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-2 border-t border-[#F1EFEA] overflow-x-auto">
-          <div className="flex items-center gap-1.5 min-w-max">
-            {STEPS.map((s) => {
-              const Icon = s.icon;
-              const isCurrent = step === s.id;
-              const isCompleted = step > s.id;
-              const isReachable = s.id <= maxStepReached;
-
-              return (
-                <button
-                  key={s.id}
-                  type="button"
-                  disabled={!isReachable}
-                  onClick={() => isReachable && goToStep(s.id)}
-                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors whitespace-nowrap ${
-                    isCurrent
-                      ? 'bg-[#0F5C5C] text-white shadow-xs'
-                      : isCompleted
-                        ? 'bg-teal-50 text-[#0F5C5C] hover:bg-teal-100 cursor-pointer'
-                        : isReachable
-                          ? 'bg-[#F4F2EC] text-slate-600 hover:text-slate-900 cursor-pointer'
-                          : 'bg-[#F4F2EC]/60 text-slate-400 cursor-not-allowed'
-                  }`}
-                >
-                  {isCompleted ? (
-                    <Check className="h-3 w-3" />
-                  ) : (
-                    <Icon className="h-3 w-3" />
-                  )}
-                  <span>
-                    {s.id}. {s.label}
-                  </span>
-                </button>
-              );
-            })}
+          {/* Animated Progress Bar */}
+          <div className="h-1 w-full bg-[var(--gw-border)] overflow-hidden rounded-b-[20px]">
+            <motion.div
+              className="h-full bg-[var(--gw-accent)]"
+              initial={false}
+              animate={{ width: `${progressPercent}%` }}
+              transition={
+                prefersReduced
+                  ? { duration: 0 }
+                  : { type: 'spring', stiffness: 280, damping: 30 }
+              }
+            />
           </div>
-        </div>
-
-        {/* Animated Progress Bar */}
-        <div className="h-1 w-full bg-[#ECE9E1] overflow-hidden">
-          <motion.div
-            className="h-full bg-[#0F5C5C]"
-            initial={false}
-            animate={{ width: `${progressPercent}%` }}
-            transition={
-              prefersReduced
-                ? { duration: 0 }
-                : { type: 'spring', stiffness: 280, damping: 30 }
-            }
-          />
-        </div>
-      </header>
+        </header>
+      </div>
 
       {/* Main Centered Step Container */}
       <main className="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-10">

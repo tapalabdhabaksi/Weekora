@@ -22,6 +22,7 @@ import {
   StaggerContainer,
   StaggerItem,
 } from '../components/ui/motion';
+import { GlassControls } from '../context/GlassThemeContext';
 
 const FEATURES = [
   {
@@ -153,47 +154,48 @@ export const LandingPage: React.FC = () => {
   }, [travelers, nights, style]);
 
   return (
-    <div className="min-h-screen bg-[#FAFAF8] text-slate-900">
-      {/* Navbar */}
-      <header className="sticky top-0 z-30 bg-[#FAFAF8]/90 backdrop-blur-md border-b border-[#E7E5E0]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+    <div className="min-h-screen bg-transparent text-[var(--gw-ink)]">
+      {/* Floating Glass Navbar */}
+      <div className="sticky top-0 z-30 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-3">
+        <header className="gw-glass rounded-[20px] h-[62px] px-4 sm:px-5 flex items-center justify-between gap-3">
           <Link to="/" className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#0F5C5C] text-white shadow-xs">
+            <div className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-[var(--gw-accent)] text-[var(--gw-accent-ink)] shadow-xs">
               <Compass className="h-5 w-5" />
             </div>
-            <span className="text-lg font-bold tracking-tight font-display text-slate-900">
+            <span className="text-lg font-bold tracking-tight font-display text-[var(--gw-ink)]">
               Weekora
             </span>
           </Link>
 
-          <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-slate-600">
-            <a href="#estimator" className="hover:text-[#0F5C5C]">
+          <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-[var(--gw-muted)]">
+            <a href="#estimator" className="hover:text-[var(--gw-ink)]">
               Trip Estimator
             </a>
-            <a href="#features" className="hover:text-[#0F5C5C]">
+            <a href="#features" className="hover:text-[var(--gw-ink)]">
               Features
             </a>
-            <a href="#workflow" className="hover:text-[#0F5C5C]">
+            <a href="#workflow" className="hover:text-[var(--gw-ink)]">
               How It Works
             </a>
           </nav>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2 sm:gap-2.5">
+            <GlassControls />
             <Link to="/dashboard">
               <Button size="sm" rightIcon={<ArrowRight className="h-4 w-4" />}>
                 Open Dashboard
               </Button>
             </Link>
           </div>
-        </div>
-      </header>
+        </header>
+      </div>
 
       {/* Hero Section */}
       <section className="relative overflow-hidden pt-14 pb-20 lg:pt-20 lg:pb-24">
         <div className="absolute inset-0 pointer-events-none">
-          <div className="absolute -top-24 right-0 h-96 w-96 rounded-full bg-teal-200/35 blur-3xl animate-float" />
+          <div className="absolute -top-24 right-0 h-96 w-96 rounded-full bg-blue-500/20 blur-3xl animate-float" />
           <div
-            className="absolute bottom-0 -left-24 h-80 w-80 rounded-full bg-amber-200/35 blur-3xl animate-float"
+            className="absolute bottom-0 -left-24 h-80 w-80 rounded-full bg-violet-500/20 blur-3xl animate-float"
             style={{ animationDelay: '2.5s' }}
           />
         </div>
@@ -533,7 +535,7 @@ export const LandingPage: React.FC = () => {
       </section>
 
       {/* 6-Feature Grid */}
-      <section id="features" className="py-20 bg-white border-y border-[#E7E5E0]">
+      <section id="features" className="py-20 bg-transparent border-y border-[var(--gw-border)]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <ScrollReveal className="max-w-2xl">
             <p className="text-xs font-semibold uppercase tracking-wider text-[#0F5C5C]">
@@ -619,7 +621,7 @@ export const LandingPage: React.FC = () => {
       </section>
 
       {/* Footer */}
-      <footer className="border-t border-[#E7E5E0] bg-white py-8">
+      <footer className="border-t border-[var(--gw-border)] gw-glass rounded-none py-8">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-slate-500">
           <div className="flex items-center gap-2 font-semibold text-slate-800">
             <Compass className="h-4 w-4 text-[#0F5C5C]" />

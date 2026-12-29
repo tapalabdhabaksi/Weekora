@@ -361,7 +361,7 @@ export const WeatherTab: React.FC<WeatherTabProps> = ({
           {current && (
             <Card
               padding="lg"
-              className="bg-gradient-to-br from-[#FAFAF8] via-white to-teal-50/40"
+              className="gw-panel"
             >
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
                 <div className="flex items-center gap-4">

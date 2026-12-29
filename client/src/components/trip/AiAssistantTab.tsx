@@ -577,8 +577,8 @@ export const AiAssistantTab: React.FC<AiAssistantTabProps> = ({
                 onClick={() => handleSelectCategory(cat)}
                 className={`relative shrink-0 rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
                   active
-                    ? 'text-white'
-                    : 'bg-[#FAFAF8] text-slate-700 border border-[#E7E5E0] hover:bg-slate-100'
+                    ? 'text-[var(--gw-accent-ink)]'
+                    : 'bg-[var(--gw-input-bg)] text-[var(--gw-muted)] border border-[var(--gw-border)] hover:text-[var(--gw-ink)]'
                 }`}
               >
                 {active && (
@@ -589,7 +589,7 @@ export const AiAssistantTab: React.FC<AiAssistantTabProps> = ({
                         ? { duration: 0 }
                         : { type: 'spring', stiffness: 420, damping: 32 }
                     }
-                    className="absolute inset-0 rounded-full bg-[#0F5C5C]"
+                    className="absolute inset-0 rounded-full bg-[var(--gw-accent)]"
                   />
                 )}
                 <span className="relative z-10">{cat}</span>
@@ -717,14 +717,14 @@ export const AiAssistantTab: React.FC<AiAssistantTabProps> = ({
                     <div className="absolute top-3.5 left-3.5 flex flex-wrap items-center gap-2">
                       <Badge
                         variant="primary"
-                        className="bg-white/95 backdrop-blur-xs shadow-xs"
+                        className="bg-[var(--gw-surface-strong)] backdrop-blur-md shadow-xs"
                       >
                         <CategoryIcon category={activeCard.category} />
                         {activeCard.category}
                       </Badge>
                       <Badge
                         variant={PRIORITY_BADGE_VARIANT[activeCard.priority]}
-                        className="bg-white/95 backdrop-blur-xs shadow-xs"
+                        className="bg-[var(--gw-surface-strong)] backdrop-blur-md shadow-xs"
                       >
                         {activeCard.priority}
                       </Badge>

@@ -63,7 +63,7 @@ export const AccountPage: React.FC = () => {
       <PageTransition className="max-w-3xl space-y-6">
         {/* Traveler Profile Editor */}
         <Card padding="lg">
-          <div className="pb-4 border-b border-[#E7E5E0]">
+          <div className="pb-4 border-b border-[var(--gw-border)]">
             <h2 className="text-lg font-semibold text-slate-900 font-display">
               Traveler Profile
             </h2>

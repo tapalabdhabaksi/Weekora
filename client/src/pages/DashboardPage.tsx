@@ -448,60 +448,71 @@ export const DashboardPage: React.FC = () => {
               `${unplannedSummary.stops.map((s) => s.name).join(' & ')} Trip`;
 
             return (
-              <Card
-                padding="lg"
-                className="border-[#0F5C5C]/25 bg-gradient-to-br from-white via-white to-teal-50/35 shadow-sm"
+              <motion.div
+                whileHover={prefersReduced ? undefined : { y: -3 }}
+                transition={{ type: 'spring', stiffness: 320, damping: 24 }}
               >
-                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                  <div className="space-y-2.5 min-w-0">
-                    <div className="flex flex-wrap items-center gap-2.5">
-                      <h3 className="text-xl font-bold text-slate-900 font-display truncate">
-                        {tripName}
-                      </h3>
-                      <Badge variant={statusBadge.variant}>{statusBadge.label}</Badge>
+                <Card
+                  interactive
+                  padding="lg"
+                  className="border-[var(--gw-accent)]/30 shadow-md"
+                >
+                  <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                    <div className="space-y-2.5 min-w-0">
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        <h3 className="text-xl font-bold text-slate-900 font-display truncate">
+                          {tripName}
+                        </h3>
+                        <Badge variant={statusBadge.variant}>{statusBadge.label}</Badge>
+                      </div>
+
+                      <p className="flex items-center gap-1.5 text-sm text-slate-600">
+                        <MapPin className="h-4 w-4 text-[#0F5C5C] shrink-0" />
+                        <span className="truncate">{routeText}</span>
+                      </p>
+
+                      <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs text-slate-600">
+                        <span className="inline-flex items-center gap-1.5">
+                          <Calendar className="h-3.5 w-3.5 text-slate-400" />
+                          {totalNights + 1} Days / {totalNights}{' '}
+                          {totalNights === 1 ? 'Night' : 'Nights'}
+                        </span>
+                        <span className="inline-flex items-center gap-1.5">
+                          <Users className="h-3.5 w-3.5 text-slate-400" />
+                          {formatTravelers(totalTravelers)}
+                        </span>
+                        <span className="inline-flex items-center gap-1.5">
+                          <Wallet className="h-3.5 w-3.5 text-[#0F5C5C]" />
+                          <strong className="text-slate-900">
+                            {formatOnboardingCurrency(unplannedSummary.overallBudget, cur)}
+                          </strong>
+                        </span>
+                      </div>
                     </div>
 
-                    <p className="flex items-center gap-1.5 text-sm text-slate-600">
-                      <MapPin className="h-4 w-4 text-[#0F5C5C] shrink-0" />
-                      <span className="truncate">{routeText}</span>
-                    </p>
-
-                    <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs text-slate-600">
-                      <span className="inline-flex items-center gap-1.5">
-                        <Calendar className="h-3.5 w-3.5 text-slate-400" />
-                        {totalNights + 1} Days / {totalNights}{' '}
-                        {totalNights === 1 ? 'Night' : 'Nights'}
-                      </span>
-                      <span className="inline-flex items-center gap-1.5">
-                        <Users className="h-3.5 w-3.5 text-slate-400" />
-                        {formatTravelers(totalTravelers)}
-                      </span>
-                      <span className="inline-flex items-center gap-1.5">
-                        <Wallet className="h-3.5 w-3.5 text-[#0F5C5C]" />
-                        <strong className="text-slate-900">
-                          {formatOnboardingCurrency(unplannedSummary.overallBudget, cur)}
-                        </strong>
-                      </span>
+                    <div className="shrink-0">
+                      <Link
+                        to={
+                          linkedTrip
+                            ? `/trips/${linkedTrip.id}`
+                            : trips[0]
+                              ? `/trips/${trips[0].id}`
+                              : '/plan-mode'
+                        }
+                        className="group inline-block"
+                      >
+                        <Button
+                          rightIcon={
+                            <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
+                          }
+                        >
+                          Open Trip Workspace
+                        </Button>
+                      </Link>
                     </div>
                   </div>
-
-                  <div className="shrink-0">
-                    <Link
-                      to={
-                        linkedTrip
-                          ? `/trips/${linkedTrip.id}`
-                          : trips[0]
-                            ? `/trips/${trips[0].id}`
-                            : '/plan-mode'
-                      }
-                    >
-                      <Button rightIcon={<ArrowRight className="h-4 w-4" />}>
-                        Open Trip Workspace
-                      </Button>
-                    </Link>
-                  </div>
-                </div>
-              </Card>
+                </Card>
+              </motion.div>
             );
           }
 
@@ -518,64 +529,75 @@ export const DashboardPage: React.FC = () => {
           const tripName = linkedTrip?.title ?? `${onboardingSummary.destination} Weekend Trip`;
 
           return (
-            <Card
-              padding="lg"
-              className="border-[#0F5C5C]/25 bg-gradient-to-br from-white via-white to-teal-50/35 shadow-sm"
+            <motion.div
+              whileHover={prefersReduced ? undefined : { y: -3 }}
+              transition={{ type: 'spring', stiffness: 320, damping: 24 }}
             >
-              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                <div className="space-y-2.5 min-w-0">
-                  <div className="flex flex-wrap items-center gap-2.5">
-                    <h3 className="text-xl font-bold text-slate-900 font-display truncate">
-                      {tripName}
-                    </h3>
-                    <Badge variant={statusBadge.variant}>{statusBadge.label}</Badge>
+              <Card
+                interactive
+                padding="lg"
+                className="border-sky-400/30 bg-gradient-to-br from-blue-500/[0.12] via-white/[0.06] to-violet-500/[0.12] shadow-lg"
+              >
+                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                  <div className="space-y-2.5 min-w-0">
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <h3 className="text-xl font-bold text-slate-900 font-display truncate">
+                        {tripName}
+                      </h3>
+                      <Badge variant={statusBadge.variant}>{statusBadge.label}</Badge>
+                    </div>
+
+                    <p className="flex items-center gap-1.5 text-sm text-slate-600">
+                      <MapPin className="h-4 w-4 text-[#0F5C5C] shrink-0" />
+                      <span className="truncate">
+                        {onboardingSummary.startingPlace} → {onboardingSummary.destination}
+                      </span>
+                    </p>
+
+                    <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs text-slate-600">
+                      <span className="inline-flex items-center gap-1.5">
+                        <Calendar className="h-3.5 w-3.5 text-slate-400" />
+                        {formatDuration(onboardingSummary.startDate, onboardingSummary.endDate)}
+                      </span>
+                      <span className="inline-flex items-center gap-1.5">
+                        <Users className="h-3.5 w-3.5 text-slate-400" />
+                        {formatTravelers(totalTravelers)}
+                      </span>
+                      <span className="inline-flex items-center gap-1.5">
+                        <Wallet className="h-3.5 w-3.5 text-[#0F5C5C]" />
+                        <strong className="text-slate-900">
+                          {formatOnboardingCurrency(
+                            onboardingSummary.budget.totalBudget,
+                            onboardingSummary.budget.currency
+                          )}
+                        </strong>
+                      </span>
+                    </div>
                   </div>
 
-                  <p className="flex items-center gap-1.5 text-sm text-slate-600">
-                    <MapPin className="h-4 w-4 text-[#0F5C5C] shrink-0" />
-                    <span className="truncate">
-                      {onboardingSummary.startingPlace} → {onboardingSummary.destination}
-                    </span>
-                  </p>
-
-                  <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs text-slate-600">
-                    <span className="inline-flex items-center gap-1.5">
-                      <Calendar className="h-3.5 w-3.5 text-slate-400" />
-                      {formatDuration(onboardingSummary.startDate, onboardingSummary.endDate)}
-                    </span>
-                    <span className="inline-flex items-center gap-1.5">
-                      <Users className="h-3.5 w-3.5 text-slate-400" />
-                      {formatTravelers(totalTravelers)}
-                    </span>
-                    <span className="inline-flex items-center gap-1.5">
-                      <Wallet className="h-3.5 w-3.5 text-[#0F5C5C]" />
-                      <strong className="text-slate-900">
-                        {formatOnboardingCurrency(
-                          onboardingSummary.budget.totalBudget,
-                          onboardingSummary.budget.currency
-                        )}
-                      </strong>
-                    </span>
+                  <div className="shrink-0">
+                    <Link
+                      to={
+                        linkedTrip
+                          ? `/trips/${linkedTrip.id}`
+                          : trips[0]
+                            ? `/trips/${trips[0].id}`
+                            : '/plan-mode'
+                      }
+                      className="group inline-block"
+                    >
+                      <Button
+                        rightIcon={
+                          <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
+                        }
+                      >
+                        Open Trip Workspace
+                      </Button>
+                    </Link>
                   </div>
                 </div>
-
-                <div className="shrink-0">
-                  <Link
-                    to={
-                      linkedTrip
-                        ? `/trips/${linkedTrip.id}`
-                        : trips[0]
-                          ? `/trips/${trips[0].id}`
-                          : '/plan-mode'
-                    }
-                  >
-                    <Button rightIcon={<ArrowRight className="h-4 w-4" />}>
-                      Open Trip Workspace
-                    </Button>
-                  </Link>
-                </div>
-              </div>
-            </Card>
+              </Card>
+            </motion.div>
           );
         })()}
 
@@ -591,40 +613,41 @@ export const DashboardPage: React.FC = () => {
               </div>
               <span className="text-xs text-slate-400">Quick resume</span>
             </div>
-            <div className="grid md:grid-cols-3 gap-3">
+            <StaggerContainer className="grid md:grid-cols-3 gap-3" staggerDelay={0.05}>
               {recentPlans.map((plan) => {
                 const stat = metrics[plan.id] ?? { memberCount: 1, spentTotal: 0 };
                 const statusBadge = getStatusBadge(plan.status);
                 return (
-                  <Link
-                    key={plan.id}
-                    to={`/trips/${plan.id}`}
-                    className="group flex items-center justify-between gap-3 rounded-xl border border-[#ECE9E1] bg-[#FAFAF8] px-3.5 py-2.5 hover:border-[#0D9488]/40 hover:bg-white transition-all"
-                  >
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-1.5">
-                        <p className="text-sm font-semibold text-slate-900 truncate group-hover:text-[#0F5C5C]">
-                          {plan.title}
+                  <StaggerItem key={plan.id}>
+                    <Link
+                      to={`/trips/${plan.id}`}
+                      className="group flex items-center justify-between gap-3 rounded-xl border border-[var(--gw-border)] bg-[var(--gw-input-bg)] px-3.5 py-2.5 hover:border-[var(--gw-accent)]/40 transition-all"
+                    >
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5">
+                          <p className="text-sm font-semibold text-slate-900 truncate group-hover:text-[#0F5C5C]">
+                            {plan.title}
+                          </p>
+                        </div>
+                        <p className="mt-0.5 text-xs text-slate-500 truncate">
+                          {plan.destination} • {plan.purpose} • {stat.memberCount} members
                         </p>
                       </div>
-                      <p className="mt-0.5 text-xs text-slate-500 truncate">
-                        {plan.destination} • {plan.purpose} • {stat.memberCount} members
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-2 shrink-0">
-                      <Badge variant={statusBadge.variant}>{statusBadge.label}</Badge>
-                      <ArrowRight className="h-3.5 w-3.5 text-slate-400 group-hover:text-[#0F5C5C] group-hover:translate-x-0.5 transition-transform" />
-                    </div>
-                  </Link>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <Badge variant={statusBadge.variant}>{statusBadge.label}</Badge>
+                        <ArrowRight className="h-3.5 w-3.5 text-slate-400 group-hover:text-[#0F5C5C] group-hover:translate-x-1 transition-transform" />
+                      </div>
+                    </Link>
+                  </StaggerItem>
                 );
               })}
-            </div>
+            </StaggerContainer>
           </Card>
         )}
 
         {/* Filters & Search */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-          <div className="inline-flex rounded-xl bg-[#F4F2EC] p-1 self-start">
+          <div className="inline-flex gw-panel rounded-2xl p-1 self-start">
             {(['all', 'planning', 'confirmed', 'completed'] as const).map((tab) => {
               const active = statusFilter === tab;
               return (
@@ -632,8 +655,10 @@ export const DashboardPage: React.FC = () => {
                   key={tab}
                   type="button"
                   onClick={() => setStatusFilter(tab)}
-                  className={`relative rounded-lg px-3.5 py-1.5 text-xs font-medium capitalize cursor-pointer transition-colors ${
-                    active ? 'text-slate-900' : 'text-slate-600 hover:text-slate-900'
+                  className={`relative rounded-xl px-3.5 py-1.5 text-xs font-medium capitalize cursor-pointer transition-colors ${
+                    active
+                      ? 'text-[var(--gw-accent-ink)]'
+                      : 'text-[var(--gw-muted)] hover:text-[var(--gw-ink)]'
                   }`}
                 >
                   {active && (
@@ -644,7 +669,7 @@ export const DashboardPage: React.FC = () => {
                           ? { duration: 0 }
                           : { type: 'spring', stiffness: 420, damping: 32 }
                       }
-                      className="absolute inset-0 rounded-lg bg-white shadow-xs"
+                      className="absolute inset-0 rounded-xl bg-[var(--gw-accent)] shadow-sm"
                     />
                   )}
                   <span className="relative z-10">{tab}</span>
@@ -753,13 +778,15 @@ export const DashboardPage: React.FC = () => {
                       </div>
                     </div>
 
-                    <div className="mt-5 pt-4 border-t border-[#F1EFEA]">
-                      <Link to={`/trips/${trip.id}`} className="block">
+                    <div className="mt-5 pt-4 border-t border-[var(--gw-border)]">
+                      <Link to={`/trips/${trip.id}`} className="group block">
                         <Button
                           variant="outline"
                           size="sm"
-                          rightIcon={<ArrowRight className="h-3.5 w-3.5" />}
-                          className="w-full justify-between border-[#0F5C5C]/25 text-[#0F5C5C] hover:bg-teal-50"
+                          rightIcon={
+                            <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-1" />
+                          }
+                          className="w-full justify-between"
                         >
                           Open Trip Workspace
                         </Button>

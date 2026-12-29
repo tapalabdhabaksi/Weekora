@@ -127,48 +127,49 @@ export const DynamicWorkspaceOverview: React.FC<
         ? { label: 'Completed', variant: 'info' }
         : { label: 'Planning', variant: 'warning' };
 
-  const itineraryStatus = !itinerary || itinerary.days.length === 0
-    ? { label: 'Not Started', variant: 'default' as BadgeVariant, daysText: 'No days scheduled yet' }
-    : itinerary.status === 'confirmed'
+  const itineraryStatus =
+    !itinerary || itinerary.days.length === 0
       ? {
-          label: 'Confirmed Plan',
-          variant: 'success' as BadgeVariant,
-          daysText: `${itinerary.days.length} ${itinerary.days.length === 1 ? 'day' : 'days'} finalized`,
+          label: 'Not Started',
+          variant: 'default' as BadgeVariant,
+          daysText: 'No days scheduled yet',
         }
-      : {
-          label: 'Draft Plan',
-          variant: 'warning' as BadgeVariant,
-          daysText: `${itinerary.days.length} ${itinerary.days.length === 1 ? 'day' : 'days'} ready for review`,
-        };
+      : itinerary.status === 'confirmed'
+        ? {
+            label: 'Confirmed Plan',
+            variant: 'success' as BadgeVariant,
+            daysText: `${itinerary.days.length} ${itinerary.days.length === 1 ? 'day' : 'days'} finalized`,
+          }
+        : {
+            label: 'Draft Plan',
+            variant: 'warning' as BadgeVariant,
+            daysText: `${itinerary.days.length} ${itinerary.days.length === 1 ? 'day' : 'days'} ready for review`,
+          };
 
   const quickActions = [
     {
       tab: 'itinerary',
       title: 'View Itinerary',
       description: 'Review or edit your day-by-day schedule',
-      icon: <Calendar className="h-5 w-5 text-[#0F5C5C]" />,
-      accent: 'bg-teal-50',
+      icon: <Calendar className="h-5 w-5 text-[var(--gw-accent)]" />,
     },
     {
       tab: 'budget',
       title: 'View Budget',
       description: 'Track category allocations and spending',
-      icon: <Wallet className="h-5 w-5 text-[#D97706]" />,
-      accent: 'bg-amber-50',
+      icon: <Wallet className="h-5 w-5 text-amber-600" />,
     },
     {
       tab: 'collaboration',
       title: 'View Members',
       description: 'Manage travelers, contributions & voting',
-      icon: <Users className="h-5 w-5 text-sky-700" />,
-      accent: 'bg-sky-50',
+      icon: <Users className="h-5 w-5 text-sky-600" />,
     },
     {
       tab: 'ai-assistant',
       title: 'Open AI Assistant',
       description: 'Explore tailored suggestions one by one',
-      icon: <Sparkles className="h-5 w-5 text-emerald-700" />,
-      accent: 'bg-emerald-50',
+      icon: <Sparkles className="h-5 w-5 text-emerald-600" />,
     },
   ] as const;
 
@@ -177,12 +178,9 @@ export const DynamicWorkspaceOverview: React.FC<
       {/* =================================================================== */}
       {/* 1. Trip Summary                                                     */}
       {/* =================================================================== */}
-      <Card
-        padding="lg"
-        className="bg-gradient-to-br from-white via-[#FAFAF8] to-teal-50/35 space-y-5"
-      >
+      <Card padding="lg" className="gw-panel space-y-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="space-y-1">
+          <div className="space-y-1.5">
             <div className="flex flex-wrap items-center gap-2">
               <Badge
                 variant={
@@ -203,10 +201,10 @@ export const DynamicWorkspaceOverview: React.FC<
                 <Badge variant="default">{context.purpose}</Badge>
               )}
             </div>
-            <h2 className="text-xl sm:text-2xl font-bold text-slate-900 font-display">
+            <h2 className="text-xl sm:text-2xl font-bold text-[var(--gw-ink)] font-display">
               {trip.title}
             </h2>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs font-medium text-[var(--gw-muted)]">
               {formatShortDate(context.startDate)} – {formatShortDate(context.endDate)}
             </p>
           </div>
@@ -214,36 +212,36 @@ export const DynamicWorkspaceOverview: React.FC<
 
         <StaggerContainer className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
           <StaggerItem>
-            <div className="rounded-xl border border-[#E7E5E0] bg-white p-4 space-y-1">
-              <p className="text-xs font-medium text-slate-500 flex items-center gap-1.5">
-                <MapPin className="h-3.5 w-3.5 text-[#0F5C5C]" />
+            <div className="rounded-xl border border-[var(--gw-border)] bg-[var(--gw-input-bg)] p-4 space-y-1">
+              <p className="text-xs font-medium text-[var(--gw-muted)] flex items-center gap-1.5">
+                <MapPin className="h-3.5 w-3.5 text-[var(--gw-accent)] shrink-0" />
                 Destination
               </p>
-              <p className="text-sm font-bold text-slate-900">
+              <p className="text-sm font-bold text-[var(--gw-ink)]">
                 {context.destinations.join(' → ')}
               </p>
             </div>
           </StaggerItem>
 
           <StaggerItem>
-            <div className="rounded-xl border border-[#E7E5E0] bg-white p-4 space-y-1">
-              <p className="text-xs font-medium text-slate-500 flex items-center gap-1.5">
-                <Navigation className="h-3.5 w-3.5 text-[#0F5C5C]" />
+            <div className="rounded-xl border border-[var(--gw-border)] bg-[var(--gw-input-bg)] p-4 space-y-1">
+              <p className="text-xs font-medium text-[var(--gw-muted)] flex items-center gap-1.5">
+                <Navigation className="h-3.5 w-3.5 text-[var(--gw-accent)] shrink-0" />
                 Starting Location
               </p>
-              <p className="text-sm font-bold text-slate-900">
+              <p className="text-sm font-bold text-[var(--gw-ink)]">
                 {context.startingLocation}
               </p>
             </div>
           </StaggerItem>
 
           <StaggerItem>
-            <div className="rounded-xl border border-[#E7E5E0] bg-white p-4 space-y-1">
-              <p className="text-xs font-medium text-slate-500 flex items-center gap-1.5">
-                <Calendar className="h-3.5 w-3.5 text-[#D97706]" />
+            <div className="rounded-xl border border-[var(--gw-border)] bg-[var(--gw-input-bg)] p-4 space-y-1">
+              <p className="text-xs font-medium text-[var(--gw-muted)] flex items-center gap-1.5">
+                <Calendar className="h-3.5 w-3.5 text-amber-600 shrink-0" />
                 Duration
               </p>
-              <p className="text-sm font-bold text-slate-900">
+              <p className="text-sm font-bold text-[var(--gw-ink)]">
                 {context.durationDays}{' '}
                 {context.durationDays === 1 ? 'Day' : 'Days'} /{' '}
                 {context.durationNights}{' '}
@@ -253,12 +251,12 @@ export const DynamicWorkspaceOverview: React.FC<
           </StaggerItem>
 
           <StaggerItem>
-            <div className="rounded-xl border border-[#E7E5E0] bg-white p-4 space-y-1">
-              <p className="text-xs font-medium text-slate-500 flex items-center gap-1.5">
-                <Users className="h-3.5 w-3.5 text-[#0F5C5C]" />
+            <div className="rounded-xl border border-[var(--gw-border)] bg-[var(--gw-input-bg)] p-4 space-y-1">
+              <p className="text-xs font-medium text-[var(--gw-muted)] flex items-center gap-1.5">
+                <Users className="h-3.5 w-3.5 text-[var(--gw-accent)] shrink-0" />
                 Travelers
               </p>
-              <p className="text-sm font-bold text-slate-900">
+              <p className="text-sm font-bold text-[var(--gw-ink)]">
                 {context.travelersCount}{' '}
                 {context.travelersCount === 1 ? 'Traveler' : 'Travelers'}
               </p>
@@ -272,10 +270,10 @@ export const DynamicWorkspaceOverview: React.FC<
       {/* =================================================================== */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         {/* Budget Summary */}
-        <Card padding="lg" className="lg:col-span-7 space-y-4">
+        <Card padding="lg" className="gw-panel lg:col-span-7 space-y-4">
           <div className="flex items-center justify-between gap-2">
-            <h3 className="text-base font-semibold text-slate-900 font-display flex items-center gap-2">
-              <Wallet className="h-4 w-4 text-[#0F5C5C]" />
+            <h3 className="text-base font-semibold text-[var(--gw-ink)] font-display flex items-center gap-2">
+              <Wallet className="h-4 w-4 text-[var(--gw-accent)]" />
               Budget Summary
             </h3>
             <Badge variant={isOverBudget ? 'danger' : 'success'}>
@@ -284,9 +282,11 @@ export const DynamicWorkspaceOverview: React.FC<
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div className="rounded-xl border border-[#E7E5E0] bg-[#FAFAF8] p-3.5 space-y-0.5">
-              <p className="text-xs text-slate-500">Total Budget</p>
-              <p className="text-lg font-bold text-slate-900 font-display">
+            <div className="rounded-xl border border-[var(--gw-border)] bg-[var(--gw-input-bg)] p-3.5 space-y-0.5">
+              <p className="text-xs font-medium text-[var(--gw-muted)]">
+                Total Budget
+              </p>
+              <p className="text-lg font-bold text-[var(--gw-ink)] font-display">
                 <AnimatedCounter
                   value={context.totalBudget}
                   formatter={(v) => formatCurrency(v, context.currency)}
@@ -294,11 +294,11 @@ export const DynamicWorkspaceOverview: React.FC<
               </p>
             </div>
 
-            <div className="rounded-xl border border-[#E7E5E0] bg-[#FAFAF8] p-3.5 space-y-0.5">
-              <p className="text-xs text-slate-500">
+            <div className="rounded-xl border border-[var(--gw-border)] bg-[var(--gw-input-bg)] p-3.5 space-y-0.5">
+              <p className="text-xs font-medium text-[var(--gw-muted)]">
                 {recordedSpent > 0 ? 'Recorded Spent' : 'Estimated Cost'}
               </p>
-              <p className="text-lg font-bold text-slate-900 font-display">
+              <p className="text-lg font-bold text-[var(--gw-ink)] font-display">
                 <AnimatedCounter
                   value={effectiveUsed}
                   formatter={(v) => formatCurrency(v, context.currency)}
@@ -309,16 +309,16 @@ export const DynamicWorkspaceOverview: React.FC<
             <div
               className={`rounded-xl border p-3.5 space-y-0.5 ${
                 isOverBudget
-                  ? 'border-rose-200 bg-rose-50/50'
-                  : 'border-emerald-200 bg-emerald-50/40'
+                  ? 'border-rose-500/35 bg-rose-500/10'
+                  : 'border-emerald-500/35 bg-emerald-500/10'
               }`}
             >
-              <p className="text-xs text-slate-600">
+              <p className="text-xs font-medium text-[var(--gw-muted)]">
                 {isOverBudget ? 'Over Budget By' : 'Remaining Budget'}
               </p>
               <p
                 className={`text-lg font-bold font-display ${
-                  isOverBudget ? 'text-rose-700' : 'text-emerald-700'
+                  isOverBudget ? 'text-rose-600' : 'text-emerald-600'
                 }`}
               >
                 <AnimatedCounter
@@ -343,17 +343,22 @@ export const DynamicWorkspaceOverview: React.FC<
         </Card>
 
         {/* Trip Progress */}
-        <Card padding="lg" className="lg:col-span-5 flex flex-col justify-between gap-4">
-          <h3 className="text-base font-semibold text-slate-900 font-display flex items-center gap-2">
-            <ClipboardList className="h-4 w-4 text-[#0F5C5C]" />
+        <Card
+          padding="lg"
+          className="gw-panel lg:col-span-5 flex flex-col justify-between gap-4"
+        >
+          <h3 className="text-base font-semibold text-[var(--gw-ink)] font-display flex items-center gap-2">
+            <ClipboardList className="h-4 w-4 text-[var(--gw-accent)]" />
             Trip Progress
           </h3>
 
           <div className="space-y-3 flex-1 flex flex-col justify-center">
-            <div className="rounded-xl border border-[#E7E5E0] bg-[#FAFAF8] p-4 flex items-center justify-between gap-3">
+            <div className="rounded-xl border border-[var(--gw-border)] bg-[var(--gw-input-bg)] p-4 flex items-center justify-between gap-3">
               <div className="space-y-0.5">
-                <p className="text-xs text-slate-500">Planning Status</p>
-                <p className="text-sm font-semibold text-slate-900">
+                <p className="text-xs font-medium text-[var(--gw-muted)]">
+                  Planning Status
+                </p>
+                <p className="text-sm font-semibold text-[var(--gw-ink)]">
                   {planningStatusBadge.label}
                 </p>
               </div>
@@ -362,13 +367,15 @@ export const DynamicWorkspaceOverview: React.FC<
               </Badge>
             </div>
 
-            <div className="rounded-xl border border-[#E7E5E0] bg-[#FAFAF8] p-4 flex items-center justify-between gap-3">
+            <div className="rounded-xl border border-[var(--gw-border)] bg-[var(--gw-input-bg)] p-4 flex items-center justify-between gap-3">
               <div className="space-y-0.5">
-                <p className="text-xs text-slate-500">Itinerary Status</p>
-                <p className="text-sm font-semibold text-slate-900">
+                <p className="text-xs font-medium text-[var(--gw-muted)]">
+                  Itinerary Status
+                </p>
+                <p className="text-sm font-semibold text-[var(--gw-ink)]">
                   {itineraryStatus.label}
                 </p>
-                <p className="text-[11px] text-slate-500">
+                <p className="text-[11px] text-[var(--gw-subtle)]">
                   {itineraryStatus.daysText}
                 </p>
               </div>
@@ -385,29 +392,31 @@ export const DynamicWorkspaceOverview: React.FC<
       {/* 4. Quick Actions                                                    */}
       {/* =================================================================== */}
       <div className="space-y-3">
-        <h3 className="text-sm font-semibold text-slate-700">Quick Actions</h3>
+        <h3 className="text-sm font-semibold text-[var(--gw-ink)]">
+          Quick Actions
+        </h3>
         <StaggerContainer className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
           {quickActions.map((action) => (
             <StaggerItem key={action.tab}>
               <motion.button
                 type="button"
+                whileHover={prefersReduced ? undefined : { y: -3 }}
                 whileTap={prefersReduced ? undefined : { scale: 0.98 }}
+                transition={{ type: 'spring', stiffness: 400, damping: 28 }}
                 onClick={() => onNavigateTab(action.tab)}
-                className="w-full h-full text-left rounded-2xl border border-[#E7E5E0] bg-white p-4 hover:border-[#0D9488]/45 hover:shadow-[0_8px_24px_rgba(15,92,92,0.08)] hover:-translate-y-0.5 transition-all cursor-pointer flex flex-col justify-between gap-3 group"
+                className="gw-panel w-full h-full text-left rounded-2xl border border-[var(--gw-border)] p-4 hover:border-[var(--gw-accent)]/50 transition-colors cursor-pointer flex flex-col justify-between gap-3 group"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <div
-                    className={`flex h-10 w-10 items-center justify-center rounded-xl ${action.accent}`}
-                  >
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--gw-border)] bg-[var(--gw-input-bg)]">
                     {action.icon}
                   </div>
-                  <ArrowRight className="h-4 w-4 text-slate-400 group-hover:text-[#0F5C5C] group-hover:translate-x-0.5 transition-all" />
+                  <ArrowRight className="h-4 w-4 text-[var(--gw-muted)] group-hover:text-[var(--gw-accent)] group-hover:translate-x-1 transition-all" />
                 </div>
                 <div>
-                  <p className="text-sm font-semibold text-slate-900 group-hover:text-[#0F5C5C] transition-colors">
+                  <p className="text-sm font-semibold text-[var(--gw-ink)] group-hover:text-[var(--gw-accent)] transition-colors">
                     {action.title}
                   </p>
-                  <p className="mt-0.5 text-xs text-slate-500">
+                  <p className="mt-0.5 text-xs text-[var(--gw-muted)]">
                     {action.description}
                   </p>
                 </div>

@@ -26,13 +26,21 @@ export const PageTransition: React.FC<PageTransitionProps> = ({
 
   return (
     <motion.div
-      initial={prefersReduced ? { opacity: 1 } : { opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={prefersReduced ? { opacity: 1 } : { opacity: 0, y: -8 }}
+      initial={
+        prefersReduced
+          ? { opacity: 1 }
+          : { opacity: 0, y: 12, filter: 'blur(4px)' }
+      }
+      animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+      exit={
+        prefersReduced
+          ? { opacity: 1 }
+          : { opacity: 0, y: -8, filter: 'blur(3px)' }
+      }
       transition={
         prefersReduced
           ? { duration: 0 }
-          : { duration: 0.32, ease: EASE_OUT_EXPO }
+          : { duration: 0.42, ease: EASE_OUT_EXPO }
       }
       className={className}
     >
@@ -96,13 +104,16 @@ export const StaggerItem: React.FC<StaggerItemProps> = ({
   return (
     <motion.div
       variants={{
-        hidden: prefersReduced ? { opacity: 1, y: 0 } : { opacity: 0, y: 12 },
+        hidden: prefersReduced
+          ? { opacity: 1, y: 0, filter: 'blur(0px)' }
+          : { opacity: 0, y: 12, filter: 'blur(4px)' },
         visible: {
           opacity: 1,
           y: 0,
+          filter: 'blur(0px)',
           transition: prefersReduced
             ? { duration: 0 }
-            : { duration: 0.28, ease: EASE_OUT_EXPO },
+            : { duration: 0.42, ease: EASE_OUT_EXPO },
         },
       }}
       className={className}
@@ -133,13 +144,21 @@ export const TabPanelMotion: React.FC<TabPanelMotionProps> = ({
     <AnimatePresence mode="wait">
       <motion.div
         key={tabKey}
-        initial={prefersReduced ? { opacity: 1 } : { opacity: 0, y: 8 }}
-        animate={{ opacity: 1, y: 0 }}
-        exit={prefersReduced ? { opacity: 1 } : { opacity: 0, y: -6 }}
+        initial={
+          prefersReduced
+            ? { opacity: 1 }
+            : { opacity: 0, y: 10, filter: 'blur(4px)' }
+        }
+        animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+        exit={
+          prefersReduced
+            ? { opacity: 1 }
+            : { opacity: 0, y: -6, filter: 'blur(3px)' }
+        }
         transition={
           prefersReduced
             ? { duration: 0 }
-            : { duration: 0.22, ease: EASE_OUT_EXPO }
+            : { duration: 0.34, ease: EASE_OUT_EXPO }
         }
         className={className}
       >
@@ -164,14 +183,18 @@ export const ScrollReveal: React.FC<ScrollRevealProps> = ({
   children,
   className,
   delay = 0,
-  y = 18,
+  y = 14,
 }) => {
   const prefersReduced = useReducedMotion();
 
   return (
     <motion.div
-      initial={prefersReduced ? { opacity: 1, y: 0 } : { opacity: 0, y }}
-      whileInView={{ opacity: 1, y: 0 }}
+      initial={
+        prefersReduced
+          ? { opacity: 1, y: 0, filter: 'blur(0px)' }
+          : { opacity: 0, y, filter: 'blur(4px)' }
+      }
+      whileInView={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
       viewport={{ once: true, amount: 0.15 }}
       transition={
         prefersReduced
@@ -258,7 +281,7 @@ export const SkeletonCard: React.FC<SkeletonCardProps> = ({
 }) => {
   return (
     <div
-      className={`rounded-2xl border border-[#E7E5E0] bg-white p-5 space-y-3 ${className}`}
+      className={`rounded-[20px] border border-white/10 bg-white/[0.06] backdrop-blur-xl shadow-[inset_0_1px_0_rgba(255,255,255,0.14)] p-5 space-y-3 ${className}`}
       aria-hidden="true"
     >
       {showHeader && (

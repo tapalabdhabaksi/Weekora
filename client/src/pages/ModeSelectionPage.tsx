@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { Badge, Button } from '../components/ui';
 import { StaggerContainer, StaggerItem } from '../components/ui/motion';
+import { GlassControls } from '../context/GlassThemeContext';
 import { setOnboardingCompleted } from '../services/onboardingData';
 
 const PLANNED_FEATURES = [
@@ -75,8 +76,8 @@ const InteractiveModeCard: React.FC<InteractiveModeCardProps> = ({
 
   const spotlightColor =
     accent === 'amber'
-      ? 'rgba(217, 119, 6, 0.11)'
-      : 'rgba(13, 148, 136, 0.11)';
+      ? 'color-mix(in srgb, var(--gw-accent) 18%, transparent)'
+      : 'color-mix(in srgb, var(--gw-accent-bright) 18%, transparent)';
 
   const spotlightBackground = useMotionTemplate`radial-gradient(360px circle at ${smoothSpotX}% ${smoothSpotY}%, ${spotlightColor}, transparent 72%)`;
 
@@ -135,7 +136,7 @@ const InteractiveModeCard: React.FC<InteractiveModeCardProps> = ({
             ? { duration: 0 }
             : { type: 'spring', stiffness: 320, damping: 26 }
         }
-        className={`relative flex-1 flex flex-col justify-between rounded-2xl border overflow-hidden outline-none focus-visible:ring-2 focus-visible:ring-[#0D9488] focus-visible:ring-offset-2 transition-[border-color,box-shadow] duration-200 ${className}`}
+        className={`relative flex-1 flex flex-col justify-between gw-glass rounded-[22px] overflow-hidden outline-none focus-visible:ring-2 focus-visible:ring-[var(--gw-accent)] focus-visible:ring-offset-2 transition-[border-color,box-shadow] duration-200 ${className}`}
       >
         {/* Radial hover spotlight overlay */}
         {!prefersReduced && (
@@ -164,20 +165,17 @@ interface FlowPreviewStripProps {
 
 const FlowPreviewStrip: React.FC<FlowPreviewStripProps> = ({ steps, active, accent }) => {
   const prefersReduced = useReducedMotion();
-  const dotBg = accent === 'amber' ? 'bg-[#D97706]' : 'bg-[#0F5C5C]';
-  const activeText = accent === 'amber' ? 'text-amber-800' : 'text-[#0F5C5C]';
-  const pillBg =
-    accent === 'amber'
-      ? 'bg-amber-50/70 border-amber-200/70'
-      : 'bg-teal-50/60 border-teal-200/70';
+  const dotBg = accent === 'amber' ? 'bg-[var(--gw-accent)]' : 'bg-[var(--gw-accent-bright)]';
 
   return (
     <div
       className={`rounded-xl border px-3 py-2.5 transition-colors duration-200 ${
-        active ? pillBg : 'bg-[#FAFAF8] border-[#ECE9E1]'
+        active
+          ? 'bg-[var(--gw-input-bg)] border-[var(--gw-accent)]/40'
+          : 'bg-[var(--gw-input-bg)] border-[var(--gw-border)]'
       }`}
     >
-      <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1.5 text-[11px] font-medium text-slate-500">
+      <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1.5 text-[11px] font-medium text-[var(--gw-muted)]">
         {steps.map((label, idx) => (
           <React.Fragment key={label}>
             <motion.span
@@ -186,7 +184,7 @@ const FlowPreviewStrip: React.FC<FlowPreviewStripProps> = ({ steps, active, acce
                   ? undefined
                   : active
                     ? { y: [0, -1.5, 0], opacity: 1 }
-                    : { y: 0, opacity: 0.85 }
+                    : { y: 0, opacity: 0.92 }
               }
               transition={
                 prefersReduced
@@ -198,7 +196,7 @@ const FlowPreviewStrip: React.FC<FlowPreviewStripProps> = ({ steps, active, acce
                     }
               }
               className={`inline-flex items-center gap-1 transition-colors ${
-                active ? activeText : 'text-slate-600'
+                active ? 'text-[var(--gw-accent)] font-semibold' : 'text-[var(--gw-ink)]'
               }`}
             >
               <motion.span
@@ -206,8 +204,8 @@ const FlowPreviewStrip: React.FC<FlowPreviewStripProps> = ({ steps, active, acce
                   prefersReduced
                     ? undefined
                     : active
-                      ? { scale: [1, 1.45, 1], opacity: [0.65, 1, 0.65] }
-                      : { scale: 1, opacity: 0.45 }
+                      ? { scale: [1, 1.45, 1], opacity: [0.7, 1, 0.7] }
+                      : { scale: 1, opacity: 0.65 }
                 }
                 transition={
                   prefersReduced
@@ -224,7 +222,7 @@ const FlowPreviewStrip: React.FC<FlowPreviewStripProps> = ({ steps, active, acce
               {label}
             </motion.span>
             {idx < steps.length - 1 && (
-              <span className="text-slate-300 select-none" aria-hidden="true">
+              <span className="text-[var(--gw-subtle)] select-none" aria-hidden="true">
                 →
               </span>
             )}
@@ -248,7 +246,7 @@ export const ModeSelectionPage: React.FC = () => {
   const mouseY = useMotionValue(35);
   const smoothX = useSpring(mouseX, { stiffness: 120, damping: 26 });
   const smoothY = useSpring(mouseY, { stiffness: 120, damping: 26 });
-  const pageSpotlight = useMotionTemplate`radial-gradient(620px circle at ${smoothX}% ${smoothY}%, rgba(13, 148, 136, 0.08), rgba(217, 119, 6, 0.04) 40%, transparent 72%)`;
+  const pageSpotlight = useMotionTemplate`radial-gradient(620px circle at ${smoothX}% ${smoothY}%, rgba(59, 130, 246, 0.14), rgba(124, 58, 237, 0.09) 40%, transparent 72%)`;
 
   const handlePageMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
     if (prefersReduced) return;
@@ -283,7 +281,7 @@ export const ModeSelectionPage: React.FC = () => {
   return (
     <div
       onMouseMove={handlePageMouseMove}
-      className="min-h-screen bg-[#FAFAF8] text-slate-900 relative overflow-hidden flex flex-col"
+      className="min-h-screen bg-transparent text-[var(--gw-ink)] relative overflow-hidden flex flex-col"
     >
       {/* Interactive Ambient Background */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
@@ -295,16 +293,9 @@ export const ModeSelectionPage: React.FC = () => {
           />
         )}
 
-        {/* Floating teal & amber orbs */}
-        <div className="absolute -top-24 -right-24 h-96 w-96 rounded-full bg-teal-200/35 blur-3xl animate-float" />
-        <div
-          className="absolute bottom-0 -left-24 h-80 w-80 rounded-full bg-amber-200/35 blur-3xl animate-float"
-          style={{ animationDelay: '2.5s' }}
-        />
-
         {/* Subtle animated SVG curved travel-route dotted path */}
         <svg
-          className="absolute inset-x-0 top-24 w-full h-[380px] opacity-40"
+          className="absolute inset-x-0 top-24 w-full h-[380px] opacity-35"
           viewBox="0 0 1200 380"
           fill="none"
           preserveAspectRatio="none"
@@ -312,7 +303,7 @@ export const ModeSelectionPage: React.FC = () => {
           <path
             id="weekora-route-path"
             d="M -40 280 C 210 120, 440 340, 650 180 C 830 45, 1020 220, 1240 90"
-            stroke="#0F5C5C"
+            stroke="currentColor"
             strokeOpacity="0.22"
             strokeWidth="2"
             strokeDasharray="6 8"
@@ -321,22 +312,15 @@ export const ModeSelectionPage: React.FC = () => {
             <>
               <motion.path
                 d="M -40 280 C 210 120, 440 340, 650 180 C 830 45, 1020 220, 1240 90"
-                stroke="#0D9488"
-                strokeOpacity="0.35"
+                stroke="currentColor"
+                strokeOpacity="0.38"
                 strokeWidth="2"
                 strokeDasharray="6 8"
                 initial={{ pathLength: 0 }}
                 animate={{ pathLength: 1 }}
                 transition={{ duration: 2.2, ease: 'easeOut' }}
               />
-              <circle r="5" fill="#0F5C5C" opacity="0.75">
-                <animateMotion
-                  dur="14s"
-                  repeatCount="indefinite"
-                  path="M -40 280 C 210 120, 440 340, 650 180 C 830 45, 1020 220, 1240 90"
-                />
-              </circle>
-              <circle r="11" fill="#0D9488" opacity="0.18">
+              <circle r="5" fill="currentColor" opacity="0.75">
                 <animateMotion
                   dur="14s"
                   repeatCount="indefinite"
@@ -348,39 +332,43 @@ export const ModeSelectionPage: React.FC = () => {
         </svg>
       </div>
 
-      {/* Top Header */}
-      <header className="relative z-10 border-b border-[#E7E5E0]/80 bg-white/80 backdrop-blur-md">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      {/* Floating Glass Top Header */}
+      <div className="relative z-30 max-w-6xl w-full mx-auto px-4 sm:px-6 pt-4">
+        <header className="gw-glass rounded-[20px] h-[62px] px-4 sm:px-5 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 group cursor-default">
             <motion.div
               whileHover={prefersReduced ? undefined : { rotate: 180 }}
               transition={{ type: 'spring', stiffness: 240, damping: 16 }}
-              className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#0F5C5C] text-white shadow-xs"
+              className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-[var(--gw-accent)] text-[var(--gw-accent-ink)] shadow-xs"
             >
               <Compass className="h-5 w-5" />
             </motion.div>
             <div>
-              <span className="block text-base font-bold tracking-tight font-display text-slate-900 leading-none">
+              <span className="block text-base font-bold tracking-tight font-display text-[var(--gw-ink)] leading-none">
                 Weekora
               </span>
-              <span className="text-[11px] font-medium text-slate-500">
+              <span className="text-[11px] font-medium text-[var(--gw-muted)]">
                 Weekend Planner
               </span>
             </div>
           </div>
 
-          <motion.button
-            type="button"
-            onClick={handleGoDashboard}
-            whileHover={prefersReduced ? undefined : { x: 2 }}
-            whileTap={prefersReduced ? undefined : { scale: 0.97 }}
-            className="inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs sm:text-sm font-medium text-slate-600 hover:bg-[#F4F2EC] hover:text-[#0F5C5C] cursor-pointer"
-          >
-            Skip to Dashboard
-            <ArrowRight className="h-3.5 w-3.5" />
-          </motion.button>
-        </div>
-      </header>
+          <div className="flex items-center gap-2 sm:gap-3">
+            <GlassControls />
+            <motion.button
+              type="button"
+              onClick={handleGoDashboard}
+              whileHover={prefersReduced ? undefined : { x: 2 }}
+              whileTap={prefersReduced ? undefined : { scale: 0.97 }}
+              className="inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs sm:text-sm font-medium text-[var(--gw-ink)] hover:bg-[var(--gw-input-bg)] cursor-pointer"
+            >
+              <span className="hidden sm:inline">Skip to Dashboard</span>
+              <span className="sm:hidden">Skip</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </motion.button>
+          </div>
+        </header>
+      </div>
 
       {/* Main Content */}
       <main className="relative z-10 flex-1 flex items-center justify-center px-4 sm:px-6 py-10 sm:py-14">
@@ -418,11 +406,11 @@ export const ModeSelectionPage: React.FC = () => {
               )}
             </div>
 
-            <h1 className="text-3xl sm:text-5xl font-bold tracking-tight text-slate-900 font-display leading-tight">
+            <h1 className="text-3xl sm:text-5xl font-bold tracking-tight text-[var(--gw-ink)] font-display leading-tight">
               What&apos;s Your Travel Plan?
             </h1>
 
-            <p className="text-base sm:text-lg text-slate-600">
+            <p className="text-base sm:text-lg text-[var(--gw-muted)]">
               Let&apos;s make your next journey unforgettable.
             </p>
           </motion.div>
@@ -441,10 +429,10 @@ export const ModeSelectionPage: React.FC = () => {
                 onHoverChange={setHoveredCard}
                 cardRef={plannedRef}
                 accent="teal"
-                className={`p-6 sm:p-8 bg-white ${
+                className={`p-6 sm:p-8 ${
                   hoveredCard === 'planned'
-                    ? 'border-[#0F5C5C]/55 shadow-[0_20px_44px_-16px_rgba(15,92,92,0.18)]'
-                    : 'border-[#E2DFD7] shadow-md'
+                    ? 'border-[var(--gw-accent)]/55 shadow-xl'
+                    : 'border-[var(--gw-border)]'
                 }`}
               >
                 <div className="space-y-5">
@@ -458,7 +446,7 @@ export const ModeSelectionPage: React.FC = () => {
                             : { scale: 1, rotate: 0 }
                       }
                       transition={{ type: 'spring', stiffness: 360, damping: 20 }}
-                      className="flex h-12 w-12 items-center justify-center rounded-2xl bg-teal-50 text-[#0F5C5C]"
+                      className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--gw-input-bg)] border border-[var(--gw-border)] text-[var(--gw-accent)]"
                     >
                       <MapPinned className="h-6 w-6" />
                     </motion.div>
@@ -466,10 +454,10 @@ export const ModeSelectionPage: React.FC = () => {
                   </div>
 
                   <div>
-                    <h2 className="text-2xl font-bold text-slate-900 font-display">
+                    <h2 className="text-2xl font-bold text-[var(--gw-ink)] font-display">
                       My Trip Is Planned
                     </h2>
-                    <p className="mt-2 text-sm text-slate-600 leading-relaxed">
+                    <p className="mt-2 text-sm text-[var(--gw-muted)] leading-relaxed">
                       I already know where I want to go. Help me organize my journey, manage my
                       budget, and build my itinerary.
                     </p>
@@ -482,8 +470,8 @@ export const ModeSelectionPage: React.FC = () => {
                     accent="teal"
                   />
 
-                  <div className="pt-2 border-t border-[#F1EFEA] space-y-2.5">
-                    <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                  <div className="pt-2 border-t border-[var(--gw-border)] space-y-2.5">
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--gw-subtle)]">
                       What you&apos;ll organize
                     </p>
                     <ul className="space-y-2.5">
@@ -501,7 +489,7 @@ export const ModeSelectionPage: React.FC = () => {
                             duration: 0.2,
                             delay: hoveredCard === 'planned' ? idx * 0.03 : 0,
                           }}
-                          className="flex items-center gap-2.5 text-sm text-slate-700"
+                          className="flex items-center gap-2.5 text-sm font-medium text-[var(--gw-ink)]"
                         >
                           <motion.span
                             animate={
@@ -517,7 +505,7 @@ export const ModeSelectionPage: React.FC = () => {
                             }}
                             className="shrink-0"
                           >
-                            <CheckCircle2 className="h-4 w-4 text-[#0F5C5C]" />
+                            <CheckCircle2 className="h-4 w-4 text-[var(--gw-accent)]" />
                           </motion.span>
                           <span>{item}</span>
                         </motion.li>
@@ -547,7 +535,7 @@ export const ModeSelectionPage: React.FC = () => {
                           <ArrowRight className="h-4 w-4" />
                         </motion.span>
                       }
-                      className="w-full border-[#0F5C5C]/30 text-[#0F5C5C] hover:bg-teal-50 hover:border-[#0F5C5C]"
+                      className="w-full"
                     >
                       Plan My Trip
                     </Button>
@@ -564,10 +552,10 @@ export const ModeSelectionPage: React.FC = () => {
                 onHoverChange={setHoveredCard}
                 cardRef={unplannedRef}
                 accent="amber"
-                className={`p-6 sm:p-8 bg-gradient-to-br from-white via-white to-teal-50/50 ${
+                className={`p-6 sm:p-8 ${
                   hoveredCard === 'unplanned'
-                    ? 'border-[#0F5C5C]/65 shadow-[0_22px_48px_-16px_rgba(15,92,92,0.24)] ring-1 ring-[#0F5C5C]/20'
-                    : 'border-[#0F5C5C]/30 shadow-lg ring-1 ring-[#0F5C5C]/10'
+                    ? 'border-[var(--gw-accent)]/60 shadow-xl ring-1 ring-[var(--gw-accent)]/25'
+                    : 'border-[var(--gw-border)] ring-1 ring-[var(--gw-accent)]/10'
                 }`}
               >
                 <div className="space-y-5">
@@ -581,21 +569,21 @@ export const ModeSelectionPage: React.FC = () => {
                             : { scale: 1, rotate: 0 }
                       }
                       transition={{ type: 'spring', stiffness: 360, damping: 20 }}
-                      className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#0F5C5C] text-white shadow-xs"
+                      className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--gw-accent)] text-[var(--gw-accent-ink)] shadow-sm"
                     >
                       <Sparkles className="h-6 w-6" />
                     </motion.div>
-                    <Badge variant="accent" className="border-amber-300 bg-amber-50 text-amber-800">
+                    <Badge variant="accent">
                       <Sparkles className="h-3 w-3" />
                       AI Discovery Mode
                     </Badge>
                   </div>
 
                   <div>
-                    <h2 className="text-2xl font-bold text-slate-900 font-display">
+                    <h2 className="text-2xl font-bold text-[var(--gw-ink)] font-display">
                       I Haven&apos;t Planned Yet
                     </h2>
-                    <p className="mt-2 text-sm text-slate-600 leading-relaxed">
+                    <p className="mt-2 text-sm text-[var(--gw-muted)] leading-relaxed">
                       I have a budget and a sense of adventure. Help me discover amazing
                       destinations and build my perfect trip.
                     </p>
@@ -608,8 +596,8 @@ export const ModeSelectionPage: React.FC = () => {
                     accent="amber"
                   />
 
-                  <div className="pt-2 border-t border-[#E7E5E0]/80 space-y-2.5">
-                    <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                  <div className="pt-2 border-t border-[var(--gw-border)] space-y-2.5">
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--gw-subtle)]">
                       What AI Discovery unlocks
                     </p>
                     <ul className="space-y-2.5">
@@ -627,7 +615,7 @@ export const ModeSelectionPage: React.FC = () => {
                             duration: 0.2,
                             delay: hoveredCard === 'unplanned' ? idx * 0.03 : 0,
                           }}
-                          className="flex items-center gap-2.5 text-sm text-slate-700"
+                          className="flex items-center gap-2.5 text-sm font-medium text-[var(--gw-ink)]"
                         >
                           <motion.span
                             animate={
@@ -643,7 +631,7 @@ export const ModeSelectionPage: React.FC = () => {
                             }}
                             className="shrink-0"
                           >
-                            <CheckCircle2 className="h-4 w-4 text-[#D97706]" />
+                            <CheckCircle2 className="h-4 w-4 text-[var(--gw-accent)]" />
                           </motion.span>
                           <span>{item}</span>
                         </motion.li>

@@ -29,20 +29,19 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
 }
 
 const buttonVariantClasses: Record<ButtonVariant, string> = {
-  primary:
-    'bg-[#0F5C5C] text-white hover:bg-[#0B4646] active:bg-[#093A3A] shadow-xs border border-transparent',
+  primary: 'glass-btn-primary font-semibold',
   secondary:
-    'bg-[#D97706] text-white hover:bg-[#B45309] active:bg-[#92400E] shadow-xs border border-transparent',
+    'bg-[var(--gw-input-bg)] text-[var(--gw-ink)] border border-[var(--gw-border)] backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.22)] hover:brightness-105 hover:border-[var(--gw-accent)]/45',
   outline:
-    'bg-white text-slate-700 border border-[#E2DFD7] hover:bg-[#F7F6F2] hover:border-slate-300',
+    'bg-transparent text-[var(--gw-ink)] border border-[var(--gw-border)] backdrop-blur-md hover:border-[var(--gw-accent)] hover:bg-[var(--gw-input-bg)]',
   ghost:
-    'bg-transparent text-slate-600 border border-transparent hover:bg-slate-100 hover:text-slate-900',
+    'bg-transparent text-[var(--gw-muted)] border border-transparent hover:bg-[var(--gw-input-bg)] hover:text-[var(--gw-ink)]',
   danger:
-    'bg-rose-600 text-white hover:bg-rose-700 active:bg-rose-800 shadow-xs border border-transparent',
+    'bg-rose-600/85 text-white border border-rose-400/40 backdrop-blur-md hover:bg-rose-600 shadow-xs',
 };
 
 const buttonSizeClasses: Record<ButtonSize, string> = {
-  sm: 'h-8 px-3 text-xs gap-1.5 rounded-lg',
+  sm: 'h-8 px-3 text-xs gap-1.5 rounded-xl',
   md: 'h-10 px-4 text-sm gap-2 rounded-xl',
   lg: 'h-11 px-5 text-sm gap-2 rounded-xl',
 };
@@ -67,9 +66,10 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       <button
         ref={ref}
         type={type}
+        data-solid-dark={variant === 'primary' || variant === 'danger' ? 'true' : undefined}
         disabled={disabled || loading}
         className={cn(
-          'inline-flex items-center justify-center font-medium cursor-pointer transition-all duration-150 hover:-translate-y-[0.5px] active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0D9488] focus-visible:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0 disabled:active:scale-100',
+          'inline-flex items-center justify-center font-medium cursor-pointer transition-all duration-150 hover:-translate-y-[0.5px] active:scale-[0.975] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--gw-accent)] focus-visible:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0 disabled:active:scale-100',
           buttonVariantClasses[variant],
           buttonSizeClasses[size],
           className
@@ -113,11 +113,9 @@ export const Card: React.FC<CardProps> = ({
   return (
     <div
       className={cn(
-        'bg-white rounded-2xl border border-[#E7E5E0] shadow-[0_1px_2px_rgba(15,23,42,0.04)]',
-        hover &&
-          'hover:border-[#0D9488]/40 hover:shadow-[0_6px_20px_rgba(15,92,92,0.07)] transition-all duration-200',
-        interactive &&
-          'hover:-translate-y-0.5 hover:border-[#0D9488]/45 hover:shadow-[0_10px_28px_rgba(15,92,92,0.09)] transition-all duration-200 cursor-pointer',
+        'gw-glass text-[var(--gw-ink)]',
+        hover && 'gw-glass-interactive',
+        interactive && 'gw-glass-interactive cursor-pointer',
         cardPaddingClasses[padding],
         className
       )}
@@ -145,13 +143,13 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
     return (
       <div className="w-full space-y-1.5">
         {label && (
-          <label htmlFor={inputId} className="block text-sm font-medium text-slate-700">
+          <label htmlFor={inputId} className="block text-sm font-medium text-[var(--gw-ink)]">
             {label}
           </label>
         )}
         <div className="relative">
           {leftIcon && (
-            <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
+            <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-[var(--gw-subtle)]">
               {leftIcon}
             </div>
           )}
@@ -159,18 +157,20 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
             ref={ref}
             id={inputId}
             className={cn(
-              'w-full h-10 rounded-xl border bg-white px-3.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0D9488]/25 focus:border-[#0D9488] disabled:bg-slate-50 disabled:text-slate-500',
+              'w-full h-10 rounded-xl border bg-[var(--gw-input-bg)] backdrop-blur-md px-3.5 text-sm text-[var(--gw-ink)] placeholder:text-[var(--gw-subtle)] focus:outline-none focus:ring-2 focus:ring-[var(--gw-accent)]/35 focus:border-[var(--gw-accent)] disabled:opacity-55',
               leftIcon ? 'pl-10' : '',
-              error ? 'border-rose-400 focus:border-rose-500 focus:ring-rose-500/20' : 'border-[#E2DFD7]',
+              error
+                ? 'border-rose-500/70 focus:border-rose-500 focus:ring-rose-500/25'
+                : 'border-[var(--gw-border)]',
               className
             )}
             {...props}
           />
         </div>
         {error ? (
-          <p className="text-xs text-rose-600">{error}</p>
+          <p className="text-xs font-medium text-[var(--gw-badge-danger-ink)]">{error}</p>
         ) : hint ? (
-          <p className="text-xs text-slate-500">{hint}</p>
+          <p className="text-xs text-[var(--gw-muted)]">{hint}</p>
         ) : null}
       </div>
     );
@@ -200,7 +200,7 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
     return (
       <div className="w-full space-y-1.5">
         {label && (
-          <label htmlFor={selectId} className="block text-sm font-medium text-slate-700">
+          <label htmlFor={selectId} className="block text-sm font-medium text-[var(--gw-ink)]">
             {label}
           </label>
         )}
@@ -208,8 +208,10 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
           ref={ref}
           id={selectId}
           className={cn(
-            'w-full h-10 rounded-xl border bg-white px-3.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0D9488]/25 focus:border-[#0D9488] disabled:bg-slate-50 disabled:text-slate-500',
-            error ? 'border-rose-400 focus:border-rose-500 focus:ring-rose-500/20' : 'border-[#E2DFD7]',
+            'w-full h-10 rounded-xl border bg-[var(--gw-input-bg)] backdrop-blur-md px-3.5 text-sm text-[var(--gw-ink)] focus:outline-none focus:ring-2 focus:ring-[var(--gw-accent)]/35 focus:border-[var(--gw-accent)] disabled:opacity-55',
+            error
+              ? 'border-rose-500/70 focus:border-rose-500 focus:ring-rose-500/25'
+              : 'border-[var(--gw-border)]',
             className
           )}
           {...props}
@@ -223,9 +225,9 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
             : children}
         </select>
         {error ? (
-          <p className="text-xs text-rose-600">{error}</p>
+          <p className="text-xs font-medium text-[var(--gw-badge-danger-ink)]">{error}</p>
         ) : hint ? (
-          <p className="text-xs text-slate-500">{hint}</p>
+          <p className="text-xs text-[var(--gw-muted)]">{hint}</p>
         ) : null}
       </div>
     );
@@ -250,7 +252,7 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
     return (
       <div className="w-full space-y-1.5">
         {label && (
-          <label htmlFor={textareaId} className="block text-sm font-medium text-slate-700">
+          <label htmlFor={textareaId} className="block text-sm font-medium text-[var(--gw-ink)]">
             {label}
           </label>
         )}
@@ -259,16 +261,18 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
           id={textareaId}
           rows={rows}
           className={cn(
-            'w-full rounded-xl border bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0D9488]/25 focus:border-[#0D9488] disabled:bg-slate-50 disabled:text-slate-500',
-            error ? 'border-rose-400 focus:border-rose-500 focus:ring-rose-500/20' : 'border-[#E2DFD7]',
+            'w-full rounded-xl border bg-[var(--gw-input-bg)] backdrop-blur-md px-3.5 py-2.5 text-sm text-[var(--gw-ink)] placeholder:text-[var(--gw-subtle)] focus:outline-none focus:ring-2 focus:ring-[var(--gw-accent)]/35 focus:border-[var(--gw-accent)] disabled:opacity-55',
+            error
+              ? 'border-rose-500/70 focus:border-rose-500 focus:ring-rose-500/25'
+              : 'border-[var(--gw-border)]',
             className
           )}
           {...props}
         />
         {error ? (
-          <p className="text-xs text-rose-600">{error}</p>
+          <p className="text-xs font-medium text-[var(--gw-badge-danger-ink)]">{error}</p>
         ) : hint ? (
-          <p className="text-xs text-slate-500">{hint}</p>
+          <p className="text-xs text-[var(--gw-muted)]">{hint}</p>
         ) : null}
       </div>
     );
@@ -325,7 +329,7 @@ export const Modal: React.FC<ModalProps> = ({
           animate={{ opacity: 1 }}
           exit={prefersReduced ? { opacity: 0 } : { opacity: 0 }}
           transition={prefersReduced ? { duration: 0 } : { duration: 0.18 }}
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/45 backdrop-blur-[2px]"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/45 backdrop-blur-md"
           onClick={onClose}
           role="dialog"
           aria-modal="true"
@@ -348,28 +352,28 @@ export const Modal: React.FC<ModalProps> = ({
                 : { type: 'spring', stiffness: 360, damping: 28 }
             }
             className={cn(
-              'w-full bg-white rounded-2xl border border-[#E7E5E0] shadow-2xl overflow-hidden flex flex-col max-h-[90vh]',
+              'w-full glass-popover overflow-hidden flex flex-col max-h-[90vh] text-[var(--gw-ink)]',
               modalSizeClasses[size]
             )}
             onClick={(e) => e.stopPropagation()}
           >
             {(title || description) && (
-              <div className="flex items-start justify-between gap-4 px-6 py-4 border-b border-[#E7E5E0]">
+              <div className="flex items-start justify-between gap-4 px-6 py-4 border-b border-[var(--gw-border)]">
                 <div>
                   {title && (
-                    <h2 className="text-lg font-semibold text-slate-900 font-display">
+                    <h2 className="text-lg font-semibold text-[var(--gw-ink)] font-display">
                       {title}
                     </h2>
                   )}
                   {description && (
-                    <p className="mt-0.5 text-sm text-slate-500">{description}</p>
+                    <p className="mt-0.5 text-sm text-[var(--gw-muted)]">{description}</p>
                   )}
                 </div>
                 <button
                   type="button"
                   onClick={onClose}
                   aria-label="Close modal"
-                  className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600 cursor-pointer"
+                  className="rounded-xl p-1.5 text-[var(--gw-muted)] hover:bg-[var(--gw-input-bg)] hover:text-[var(--gw-ink)] cursor-pointer"
                 >
                   <X className="h-5 w-5" />
                 </button>
@@ -379,7 +383,7 @@ export const Modal: React.FC<ModalProps> = ({
             <div className="px-6 py-5 overflow-y-auto flex-1">{children}</div>
 
             {footer && (
-              <div className="px-6 py-4 bg-[#FAFAF8] border-t border-[#E7E5E0] flex items-center justify-end gap-2.5">
+              <div className="px-6 py-4 bg-[var(--gw-input-bg)] border-t border-[var(--gw-border)] flex items-center justify-end gap-2.5">
                 {footer}
               </div>
             )}
@@ -408,13 +412,18 @@ export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
 }
 
 const badgeVariantClasses: Record<BadgeVariant, string> = {
-  default: 'bg-slate-100 text-slate-700 border-slate-200',
-  primary: 'bg-teal-50 text-[#0F5C5C] border-teal-200',
-  accent: 'bg-amber-50 text-amber-800 border-amber-200',
-  success: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-  warning: 'bg-amber-50 text-amber-700 border-amber-200',
-  danger: 'bg-rose-50 text-rose-700 border-rose-200',
-  info: 'bg-sky-50 text-sky-700 border-sky-200',
+  default: 'bg-[var(--gw-account-surface)] text-[var(--gw-ink)] border-[var(--gw-border)]',
+  primary: 'bg-[var(--gw-accent)]/16 text-[var(--gw-accent)] border-[var(--gw-accent)]/35',
+  accent:
+    'bg-[var(--gw-badge-warning-bg)] text-[var(--gw-badge-warning-ink)] border-[var(--gw-badge-warning-border)]',
+  success:
+    'bg-[var(--gw-badge-success-bg)] text-[var(--gw-badge-success-ink)] border-[var(--gw-badge-success-border)]',
+  warning:
+    'bg-[var(--gw-badge-warning-bg)] text-[var(--gw-badge-warning-ink)] border-[var(--gw-badge-warning-border)]',
+  danger:
+    'bg-[var(--gw-badge-danger-bg)] text-[var(--gw-badge-danger-ink)] border-[var(--gw-badge-danger-border)]',
+  info:
+    'bg-[var(--gw-badge-info-bg)] text-[var(--gw-badge-info-ink)] border-[var(--gw-badge-info-border)]',
 };
 
 export const Badge: React.FC<BadgeProps> = ({
@@ -426,7 +435,7 @@ export const Badge: React.FC<BadgeProps> = ({
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-medium',
+        'inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-medium backdrop-blur-md',
         badgeVariantClasses[variant],
         className
       )}
@@ -459,18 +468,18 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
   return (
     <div
       className={cn(
-        'flex flex-col items-center justify-center text-center rounded-2xl border border-dashed border-[#D8D4CA] bg-[#FAFAF8] px-6 py-12',
+        'gw-glass flex flex-col items-center justify-center text-center border-dashed px-6 py-12',
         className
       )}
     >
       {icon && (
-        <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-teal-50 text-[#0F5C5C]">
+        <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--gw-accent)]/15 border border-[var(--gw-accent)]/30 text-[var(--gw-accent)]">
           {icon}
         </div>
       )}
-      <h3 className="text-base font-semibold text-slate-900 font-display">{title}</h3>
+      <h3 className="text-base font-semibold text-[var(--gw-ink)] font-display">{title}</h3>
       {description && (
-        <p className="mt-1 max-w-md text-sm text-slate-500">{description}</p>
+        <p className="mt-1 max-w-md text-sm text-[var(--gw-muted)]">{description}</p>
       )}
       {action && <div className="mt-5">{action}</div>}
     </div>
@@ -499,8 +508,8 @@ export const Spinner: React.FC<SpinnerProps> = ({
   className,
 }) => {
   return (
-    <div className={cn('inline-flex items-center gap-2 text-slate-600', className)}>
-      <Loader2 className={cn('animate-spin text-[#0F5C5C]', spinnerSizeClasses[size])} />
+    <div className={cn('inline-flex items-center gap-2 text-[var(--gw-muted)]', className)}>
+      <Loader2 className={cn('animate-spin text-[var(--gw-accent)]', spinnerSizeClasses[size])} />
       {label && <span className="text-sm">{label}</span>}
     </div>
   );
@@ -522,20 +531,24 @@ export interface AlertBannerProps {
 
 const alertStyles: Record<AlertVariant, { container: string; icon: React.ReactNode }> = {
   info: {
-    container: 'bg-sky-50/90 border-sky-200 text-sky-900',
-    icon: <Info className="h-4 w-4 text-sky-600 shrink-0 mt-0.5" />,
+    container:
+      'bg-[var(--gw-badge-info-bg)] border-[var(--gw-badge-info-border)] text-[var(--gw-ink)] backdrop-blur-xl',
+    icon: <Info className="h-4 w-4 text-[var(--gw-badge-info-ink)] shrink-0 mt-0.5" />,
   },
   success: {
-    container: 'bg-emerald-50/90 border-emerald-200 text-emerald-900',
-    icon: <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" />,
+    container:
+      'bg-[var(--gw-badge-success-bg)] border-[var(--gw-badge-success-border)] text-[var(--gw-ink)] backdrop-blur-xl',
+    icon: <CheckCircle2 className="h-4 w-4 text-[var(--gw-badge-success-ink)] shrink-0 mt-0.5" />,
   },
   warning: {
-    container: 'bg-amber-50/90 border-amber-200 text-amber-900',
-    icon: <AlertTriangle className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />,
+    container:
+      'bg-[var(--gw-badge-warning-bg)] border-[var(--gw-badge-warning-border)] text-[var(--gw-ink)] backdrop-blur-xl',
+    icon: <AlertTriangle className="h-4 w-4 text-[var(--gw-badge-warning-ink)] shrink-0 mt-0.5" />,
   },
   danger: {
-    container: 'bg-rose-50/90 border-rose-200 text-rose-900',
-    icon: <AlertCircle className="h-4 w-4 text-rose-600 shrink-0 mt-0.5" />,
+    container:
+      'bg-[var(--gw-badge-danger-bg)] border-[var(--gw-badge-danger-border)] text-[var(--gw-ink)] backdrop-blur-xl',
+    icon: <AlertCircle className="h-4 w-4 text-[var(--gw-badge-danger-ink)] shrink-0 mt-0.5" />,
   },
 };
 
@@ -551,22 +564,22 @@ export const AlertBanner: React.FC<AlertBannerProps> = ({
     <div
       role="alert"
       className={cn(
-        'flex items-start gap-3 rounded-xl border px-4 py-3 text-sm',
+        'flex items-start gap-3 rounded-2xl border px-4 py-3 text-sm',
         style.container,
         className
       )}
     >
       {style.icon}
       <div className="flex-1 min-w-0">
-        {title && <p className="font-semibold mb-0.5">{title}</p>}
-        <div className="text-sm opacity-90">{children}</div>
+        {title && <p className="font-semibold mb-0.5 text-[var(--gw-ink)]">{title}</p>}
+        <div className="text-sm text-[var(--gw-muted)]">{children}</div>
       </div>
       {onDismiss && (
         <button
           type="button"
           onClick={onDismiss}
           aria-label="Dismiss alert"
-          className="rounded-md p-1 opacity-70 hover:opacity-100 cursor-pointer"
+          className="rounded-lg p-1 opacity-75 hover:opacity-100 hover:bg-black/5 cursor-pointer"
         >
           <X className="h-4 w-4" />
         </button>
@@ -592,8 +605,8 @@ export interface ProgressBarProps {
 }
 
 const progressBarColors: Record<ProgressVariant, string> = {
-  primary: 'bg-[#0F5C5C]',
-  accent: 'bg-[#D97706]',
+  primary: 'bg-[var(--gw-accent)]',
+  accent: 'bg-amber-600',
   success: 'bg-emerald-600',
   warning: 'bg-amber-500',
   danger: 'bg-rose-600',
@@ -613,14 +626,14 @@ export const ProgressBar: React.FC<ProgressBarProps> = ({
   return (
     <div className={cn('w-full space-y-1.5', className)}>
       {(label || showValue) && (
-        <div className="flex items-center justify-between text-xs font-medium text-slate-600">
+        <div className="flex items-center justify-between text-xs font-medium text-[var(--gw-muted)]">
           <span>{label}</span>
           {showValue && <span>{Math.round(percentage)}%</span>}
         </div>
       )}
       <div
         className={cn(
-          'w-full overflow-hidden rounded-full bg-[#ECE9E1]',
+          'w-full overflow-hidden rounded-full bg-[var(--gw-border)]',
           size === 'sm' ? 'h-1.5' : 'h-2.5'
         )}
       >

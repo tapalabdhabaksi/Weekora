@@ -684,91 +684,127 @@ export const TripDetailPage: React.FC = () => {
     <AppLayout title={trip.title}>
       <PageTransition className="space-y-5">
         {/* Minimal Compact Trip Header */}
-        <Card padding="md" className="px-5 py-4">
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-            <div className="space-y-2 min-w-0">
-              <Link
-                to="/dashboard"
-                className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-[#0F5C5C]"
-              >
-                <ArrowLeft className="h-3.5 w-3.5" />
-                Back to Dashboard
-              </Link>
-
-              <div className="flex flex-wrap items-center gap-2.5">
-                <h2 className="text-xl sm:text-2xl font-bold text-slate-900 font-display truncate">
-                  {trip.title}
-                </h2>
-                <Badge variant={statusBadge.variant}>{statusBadge.label}</Badge>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs sm:text-sm text-slate-600">
-                <span className="inline-flex items-center gap-1.5">
-                  <MapPin className="h-3.5 w-3.5 text-[#0F5C5C] shrink-0" />
-                  <span>
-                    {trip.startingPoint} →{' '}
-                    <strong className="font-semibold text-slate-900">{trip.destination}</strong>
-                  </span>
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <Calendar className="h-3.5 w-3.5 text-slate-400 shrink-0" />
-                  {trip.startDate} – {trip.endDate}
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <Users className="h-3.5 w-3.5 text-slate-400 shrink-0" />
-                  {members.length} {members.length === 1 ? 'Traveler' : 'Travelers'}
-                </span>
-              </div>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2 shrink-0">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={handleCopyInviteCode}
-                leftIcon={
-                  copiedCode ? (
-                    <Check className="h-3.5 w-3.5 text-emerald-600" />
-                  ) : (
-                    <Copy className="h-3.5 w-3.5" />
-                  )
-                }
-              >
-                {copiedCode ? (
-                  <span className="text-emerald-700 font-semibold">Copied!</span>
-                ) : (
-                  <span className="font-mono font-semibold">{trip.inviteCode}</span>
-                )}
-              </Button>
-
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={openEditModal}
-                leftIcon={<Edit3 className="h-3.5 w-3.5" />}
-              >
-                Edit Trip
-              </Button>
-
-              {isOrganizer && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setDeleteOpen(true)}
-                  leftIcon={<Trash2 className="h-3.5 w-3.5" />}
-                  className="text-rose-600 hover:bg-rose-50 hover:text-rose-700"
+        <motion.div
+          initial={prefersReduced ? { opacity: 1 } : { opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={
+            prefersReduced
+              ? { duration: 0 }
+              : { duration: 0.34, ease: [0.22, 1, 0.36, 1] }
+          }
+        >
+          <Card padding="md" className="px-5 py-4">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              <div className="space-y-2 min-w-0">
+                <Link
+                  to="/dashboard"
+                  className="inline-flex items-center gap-1 text-xs font-medium text-[var(--gw-muted)] hover:text-[var(--gw-accent)]"
                 >
-                  Delete
-                </Button>
-              )}
+                  <ArrowLeft className="h-3.5 w-3.5" />
+                  Back to Dashboard
+                </Link>
+
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <h2 className="text-xl sm:text-2xl font-bold text-[var(--gw-ink)] font-display truncate">
+                    {trip.title}
+                  </h2>
+                  <Badge variant={statusBadge.variant}>{statusBadge.label}</Badge>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs sm:text-sm text-[var(--gw-muted)]">
+                  <span className="inline-flex items-center gap-1.5">
+                    <MapPin className="h-3.5 w-3.5 text-[var(--gw-accent)] shrink-0" />
+                    <span>
+                      {trip.startingPoint} →{' '}
+                      <strong className="font-semibold text-[var(--gw-ink)]">{trip.destination}</strong>
+                    </span>
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <Calendar className="h-3.5 w-3.5 text-[var(--gw-subtle)] shrink-0" />
+                    {trip.startDate} – {trip.endDate}
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <Users className="h-3.5 w-3.5 text-[var(--gw-subtle)] shrink-0" />
+                    {members.length} {members.length === 1 ? 'Traveler' : 'Travelers'}
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <motion.div whileTap={prefersReduced ? undefined : { scale: 0.96 }}>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={handleCopyInviteCode}
+                    leftIcon={
+                      <AnimatePresence mode="wait" initial={false}>
+                        {copiedCode ? (
+                          <motion.span
+                            key="check"
+                            initial={prefersReduced ? { opacity: 1 } : { scale: 0.6, opacity: 0 }}
+                            animate={{ scale: 1, opacity: 1 }}
+                            exit={prefersReduced ? { opacity: 0 } : { scale: 0.6, opacity: 0 }}
+                            transition={{ duration: 0.16 }}
+                            className="inline-flex"
+                          >
+                            <Check className="h-3.5 w-3.5 text-emerald-500" />
+                          </motion.span>
+                        ) : (
+                          <motion.span
+                            key="copy"
+                            initial={prefersReduced ? { opacity: 1 } : { scale: 0.6, opacity: 0 }}
+                            animate={{ scale: 1, opacity: 1 }}
+                            exit={prefersReduced ? { opacity: 0 } : { scale: 0.6, opacity: 0 }}
+                            transition={{ duration: 0.16 }}
+                            className="inline-flex"
+                          >
+                            <Copy className="h-3.5 w-3.5" />
+                          </motion.span>
+                        )}
+                      </AnimatePresence>
+                    }
+                  >
+                    {copiedCode ? (
+                      <span className="text-emerald-600 font-semibold">Copied!</span>
+                    ) : (
+                      <span className="font-mono font-semibold">{trip.inviteCode}</span>
+                    )}
+                  </Button>
+                </motion.div>
+
+                <motion.div whileTap={prefersReduced ? undefined : { scale: 0.96 }}>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={openEditModal}
+                    leftIcon={<Edit3 className="h-3.5 w-3.5" />}
+                  >
+                    Edit Trip
+                  </Button>
+                </motion.div>
+
+                {isOrganizer && (
+                  <motion.div whileTap={prefersReduced ? undefined : { scale: 0.96 }}>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setDeleteOpen(true)}
+                      leftIcon={<Trash2 className="h-3.5 w-3.5" />}
+                      className="text-rose-600 hover:bg-rose-50 hover:text-rose-700"
+                    >
+                      Delete
+                    </Button>
+                  </motion.div>
+                )}
+              </div>
             </div>
-          </div>
-        </Card>
+          </Card>
+        </motion.div>
 
         {/* Compact Single Navigation with More ▾ Overflow */}
         <div className="flex items-center justify-between gap-2">
           <nav
-            className="flex flex-wrap items-center gap-1 rounded-2xl bg-[#F4F2EC] p-1.5 w-full sm:w-auto"
+            className="flex flex-wrap items-center gap-1 gw-panel rounded-2xl p-1.5 w-full sm:w-auto"
             aria-label="Trip sections"
           >
             {PRIMARY_TABS.map((tab) => {
@@ -783,7 +819,9 @@ export const TripDetailPage: React.FC = () => {
                     setMoreOpen(false);
                   }}
                   className={`relative inline-flex items-center gap-1.5 rounded-xl px-3 sm:px-3.5 py-2 text-xs sm:text-sm font-medium cursor-pointer whitespace-nowrap transition-colors ${
-                    active ? 'text-[#0F5C5C]' : 'text-slate-600 hover:text-slate-900'
+                    active
+                      ? 'text-[var(--gw-accent-ink)]'
+                      : 'text-[var(--gw-muted)] hover:text-[var(--gw-ink)] hover:bg-[var(--gw-input-bg)]'
                   }`}
                 >
                   {active && (
@@ -794,7 +832,7 @@ export const TripDetailPage: React.FC = () => {
                           ? { duration: 0 }
                           : { type: 'spring', stiffness: 420, damping: 32 }
                       }
-                      className="absolute inset-0 rounded-xl bg-white shadow-xs"
+                      className="absolute inset-0 rounded-xl bg-[var(--gw-accent)] shadow-sm"
                     />
                   )}
                   <Icon className="relative z-10 h-4 w-4" />
@@ -812,8 +850,8 @@ export const TripDetailPage: React.FC = () => {
                 aria-haspopup="menu"
                 className={`relative inline-flex items-center gap-1.5 rounded-xl px-3 sm:px-3.5 py-2 text-xs sm:text-sm font-medium cursor-pointer whitespace-nowrap transition-colors ${
                   activeMoreTab
-                    ? 'text-[#0F5C5C]'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'text-[var(--gw-accent-ink)]'
+                    : 'text-[var(--gw-muted)] hover:text-[var(--gw-ink)] hover:bg-[var(--gw-input-bg)]'
                 }`}
               >
                 {activeMoreTab && (
@@ -824,7 +862,7 @@ export const TripDetailPage: React.FC = () => {
                         ? { duration: 0 }
                         : { type: 'spring', stiffness: 420, damping: 32 }
                     }
-                    className="absolute inset-0 rounded-xl bg-white shadow-xs"
+                    className="absolute inset-0 rounded-xl bg-[var(--gw-accent)] shadow-sm"
                   />
                 )}
                 <span className="relative z-10">
@@ -857,7 +895,7 @@ export const TripDetailPage: React.FC = () => {
                         ? { duration: 0 }
                         : { type: 'spring', stiffness: 420, damping: 30 }
                     }
-                    className="origin-top-right sm:origin-top-left absolute right-0 sm:left-0 sm:right-auto mt-2 w-52 rounded-2xl border border-[#E7E5E0] bg-white p-1.5 shadow-xl z-40"
+                    className="origin-top-right sm:origin-top-left absolute right-0 sm:left-0 sm:right-auto mt-2 w-52 glass-popover p-1.5 z-40"
                   >
                     {MORE_TABS.map((item) => {
                       const Icon = item.icon;
@@ -873,15 +911,15 @@ export const TripDetailPage: React.FC = () => {
                           }}
                           className={`w-full flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs sm:text-sm font-medium cursor-pointer transition-colors ${
                             isSelected
-                              ? 'bg-teal-50 text-[#0F5C5C]'
-                              : 'text-slate-700 hover:bg-[#FAFAF8] hover:text-slate-900'
+                              ? 'bg-[var(--gw-accent)] text-[var(--gw-accent-ink)]'
+                              : 'text-[var(--gw-ink)] hover:bg-[var(--gw-input-bg)]'
                           }`}
                         >
                           <span className="inline-flex items-center gap-2">
                             <Icon className="h-4 w-4 shrink-0" />
                             {item.label}
                           </span>
-                          {isSelected && <Check className="h-3.5 w-3.5 text-[#0F5C5C]" />}
+                          {isSelected && <Check className="h-3.5 w-3.5" />}
                         </button>
                       );
                     })}
