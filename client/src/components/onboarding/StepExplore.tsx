@@ -20,6 +20,11 @@ import {
 import type { ItineraryStop } from '../../services/unplannedData';
 import { Badge, Button, Card } from '../ui';
 import { StaggerContainer, StaggerItem } from '../ui/motion';
+import {
+  PictureRailGallery,
+  type PictureFrameStyle,
+  type PictureRailItem,
+} from '../ui/picture-rail-gallery';
 
 const PLACE_CATEGORIES = [
   'All',
@@ -78,6 +83,7 @@ export const StepExplore: React.FC<StepExploreProps> = ({
   const prefersReduced = useReducedMotion();
   const [activeStopId, setActiveStopId] = useState<string>(stops?.[0]?.id ?? '');
   const [activeCategory, setActiveCategory] = useState<PlaceFilterCategory>('All');
+  const [activeRailIdx, setActiveRailIdx] = useState<number | null>(null);
 
   useEffect(() => {
     if (!stops || stops.length === 0) return;
@@ -122,6 +128,50 @@ export const StepExplore: React.FC<StepExploreProps> = ({
       ).length,
     [selectedItems]
   );
+
+  const railPlaces = useMemo(
+    () => (filteredItems.length > 0 ? filteredItems : nearbyPlaces).slice(0, 6),
+    [filteredItems, nearbyPlaces]
+  );
+
+  const railItems = useMemo<PictureRailItem[]>(() => {
+    const frameCycle: PictureFrameStyle[] = ['black', 'oak', 'white', 'oak', 'black', 'white'];
+    const aspectCycle = [0.78, 1.2, 0.75, 1, 1.3, 0.82];
+    const dropCycle = [0.04, 0.1, -0.02, 0.08, 0.02, 0.06];
+
+    return railPlaces.map((place, idx) => {
+      const priceLabel =
+        place.estimatedPrice > 0
+          ? formatOnboardingCurrency(place.estimatedPrice, currency)
+          : 'Free';
+
+      return {
+        id: place.id,
+        title: place.name,
+        artist: place.location,
+        year: place.category,
+        image: place.imageUrl,
+        aspect: aspectCycle[idx % aspectCycle.length],
+        frame: frameCycle[idx % frameCycle.length],
+        mat: true,
+        drop: dropCycle[idx % dropCycle.length],
+        tag: priceLabel,
+        details: [
+          place.description,
+          `Rating ★ ${place.rating.toFixed(1)}`,
+          place.category,
+        ],
+        selected: selectedIds.has(place.id),
+        onSelect: () => onToggleItem(place),
+      };
+    });
+  }, [railPlaces, currency, selectedIds, onToggleItem]);
+
+  const activeRailPlace =
+    activeRailIdx !== null ? railPlaces[activeRailIdx] ?? null : null;
+  const activeRailSelected = activeRailPlace
+    ? selectedIds.has(activeRailPlace.id)
+    : false;
 
   return (
     <Card padding="lg" className="space-y-6">
@@ -199,6 +249,41 @@ export const StepExplore: React.FC<StepExploreProps> = ({
           );
         })}
       </div>
+
+      {/* Interactive Picture Rail Gallery Wall */}
+      {railItems.length > 0 && (
+        <div className="rounded-[20px] border border-[var(--gw-border)] overflow-hidden">
+          <PictureRailGallery
+            items={railItems}
+            eyebrow={`GALLERY WALL · ${activeDestination.toUpperCase()}`}
+            heading="Preview Nearby Places"
+            caption="Brush along the rail to light a place, slide it, or lift it to see details."
+            autoplay={true}
+            onActiveChange={setActiveRailIdx}
+            action={
+              activeRailPlace ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={activeRailSelected ? 'primary' : 'outline'}
+                  onClick={() => onToggleItem(activeRailPlace)}
+                  leftIcon={
+                    activeRailSelected ? (
+                      <Check className="h-3.5 w-3.5" />
+                    ) : (
+                      <Plus className="h-3.5 w-3.5" />
+                    )
+                  }
+                >
+                  {activeRailSelected
+                    ? '✓ Added to Trip'
+                    : `Add "${activeRailPlace.name}" to Trip`}
+                </Button>
+              ) : undefined
+            }
+          />
+        </div>
+      )}
 
       {/* Nearby Places Cards Grid */}
       <StaggerContainer

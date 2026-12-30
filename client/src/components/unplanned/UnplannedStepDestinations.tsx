@@ -26,6 +26,11 @@ import {
 } from '../../services/onboardingData';
 import { AlertBanner, Badge, Button, Card, Modal } from '../ui';
 import { StaggerContainer, StaggerItem } from '../ui/motion';
+import {
+  PictureRailGallery,
+  type PictureFrameStyle,
+  type PictureRailItem,
+} from '../ui/picture-rail-gallery';
 
 export interface UnplannedStepDestinationsProps {
   state: UnplannedTripState;
@@ -44,6 +49,7 @@ export const UnplannedStepDestinations: React.FC<UnplannedStepDestinationsProps>
   const [detailDest, setDetailDest] = useState<RankedDestinationRecommendation | null>(null);
   const [compareIds, setCompareIds] = useState<string[]>([]);
   const [validationError, setValidationError] = useState<string | null>(null);
+  const [activeRailIdx, setActiveRailIdx] = useState<number | null>(null);
 
   const recommendations = useMemo(() => getRecommendedDestinations(state), [state]);
 
@@ -56,6 +62,43 @@ export const UnplannedStepDestinations: React.FC<UnplannedStepDestinationsProps>
     () => recommendations.filter((d) => compareIds.includes(d.id)),
     [recommendations, compareIds]
   );
+
+  const topRailDestinations = useMemo(
+    () => recommendations.slice(0, 6),
+    [recommendations]
+  );
+
+  const railItems: PictureRailItem[] = useMemo(() => {
+    const frames: PictureFrameStyle[] = ['black', 'oak', 'white', 'oak', 'black', 'white'];
+    const aspects = [0.78, 1.22, 0.75, 1, 1.32, 0.82];
+    const drops = [0.04, 0.1, -0.02, 0.08, 0.02, 0.06];
+
+    return topRailDestinations.map((dest, idx) => ({
+      id: dest.id,
+      title: dest.name,
+      artist: dest.location,
+      year: `${dest.matchScore}% Match`,
+      image: dest.imageUrl,
+      aspect: aspects[idx % aspects.length],
+      frame: frames[idx % frames.length],
+      mat: true,
+      drop: drops[idx % drops.length],
+      tag: formatOnboardingCurrency(dest.estimatedOverallCost, currency),
+      details: [
+        dest.distanceLabel,
+        dest.recommendedDurationLabel,
+        ...dest.popularAttractions.slice(0, 3),
+      ],
+      selected: selectedIds.has(dest.id),
+      onSelect: () => {
+        setValidationError(null);
+        onSelectDestination(dest);
+      },
+    }));
+  }, [topRailDestinations, currency, selectedIds, onSelectDestination]);
+
+  const activeRailDest =
+    activeRailIdx !== null ? topRailDestinations[activeRailIdx] ?? null : null;
 
   const toggleCompare = (destId: string) => {
     setCompareIds((prev) => {
@@ -262,6 +305,40 @@ export const UnplannedStepDestinations: React.FC<UnplannedStepDestinationsProps>
           </motion.div>
         )}
       </AnimatePresence>
+
+      {/* AI Discovery Picture Rail Gallery Wall */}
+      {railItems.length > 0 && (
+        <div className="rounded-[20px] border border-[var(--gw-border,#E7E5E0)] overflow-hidden">
+          <PictureRailGallery
+            items={railItems}
+            eyebrow="AI DISCOVERY GALLERY WALL"
+            heading="Slide & Lift Your Top Destination Matches"
+            caption="Brush along the rail to light a destination, slide it, or lift it to flip & inspect highlights."
+            autoplay={true}
+            onActiveChange={setActiveRailIdx}
+            action={
+              activeRailDest ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setValidationError(null);
+                    onSelectDestination(activeRailDest);
+                  }}
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-semibold transition-all cursor-pointer ${
+                    selectedIds.has(activeRailDest.id)
+                      ? 'border-emerald-600 bg-emerald-600 text-white'
+                      : 'border-[#0F5C5C] bg-[#0F5C5C] text-white hover:bg-[#0B4646]'
+                  }`}
+                >
+                  {selectedIds.has(activeRailDest.id)
+                    ? '✓ Selected for Journey'
+                    : `Select ${activeRailDest.name}`}
+                </button>
+              ) : undefined
+            }
+          />
+        </div>
+      )}
 
       {/* Destination Cards Grid */}
       <StaggerContainer className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
