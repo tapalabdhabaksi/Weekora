@@ -3,9 +3,15 @@ import {
   ArrowLeft,
   ArrowRight,
   BedDouble,
+  Building2,
   Check,
+  Home,
   MapPin,
+  Mountain,
+  Sparkles,
   Star,
+  Tent,
+  Trees,
 } from 'lucide-react';
 import {
   ACCOMMODATION_CATEGORIES,
@@ -19,6 +25,29 @@ import {
   type OnboardingCurrency,
 } from '../../services/onboardingData';
 import { Badge, Button, Card } from '../ui';
+import {
+  InteractiveSelector,
+  type InteractiveSelectorOption,
+} from '../ui/interactive-selector';
+
+function getStayCategoryIcon(category: AccommodationCategory): React.ReactNode {
+  switch (category) {
+    case 'Hostel':
+      return <Tent className="h-5 w-5" />;
+    case 'Budget Hotel':
+      return <Building2 className="h-5 w-5" />;
+    case 'Homestay':
+      return <Home className="h-5 w-5" />;
+    case 'Resort':
+      return <Trees className="h-5 w-5" />;
+    case 'Premium Hotel':
+      return <Sparkles className="h-5 w-5" />;
+    case 'Mountain View Stay':
+      return <Mountain className="h-5 w-5" />;
+    default:
+      return <BedDouble className="h-5 w-5" />;
+  }
+}
 
 export interface UnplannedStepStaysProps {
   stops: ItineraryStop[];
@@ -215,7 +244,40 @@ export const UnplannedStepStays: React.FC<UnplannedStepStaysProps> = ({
                       selecting "All".
                     </p>
                   ) : (
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <>
+                      {/* Interactive Expanding Horizontal Accordion Showcase */}
+                      {(() => {
+                        const selectorOptions: InteractiveSelectorOption[] = filteredHotels
+                          .slice(0, 6)
+                          .map((hotel) => {
+                            const isPicked = selectedHotel?.id === hotel.id;
+                            return {
+                              id: hotel.id,
+                              title: hotel.name,
+                              description: `${hotel.location} — ${hotel.description}`,
+                              image: hotel.imageUrl,
+                              icon: getStayCategoryIcon(hotel.category),
+                              badge: hotel.category,
+                              priceLabel: `${formatOnboardingCurrency(hotel.pricePerNight, currency)}/night`,
+                              rating: hotel.rating,
+                              selected: isPicked,
+                              onSelect: () =>
+                                onSelectHotel(stop.id, isPicked ? null : hotel),
+                            };
+                          });
+
+                        return (
+                          <div className="rounded-[20px] border border-[var(--gw-border,#E7E5E0)] overflow-hidden">
+                            <InteractiveSelector
+                              options={selectorOptions}
+                              heading={`Explore Stays in ${stop.name}`}
+                              subtitle="Click any stay panel to expand details and select directly."
+                            />
+                          </div>
+                        );
+                      })()}
+
+                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                       {filteredHotels.map((hotel) => {
                         const isPicked = selectedHotel?.id === hotel.id;
                         return (
@@ -276,7 +338,8 @@ export const UnplannedStepStays: React.FC<UnplannedStepStaysProps> = ({
                           </div>
                         );
                       })}
-                    </div>
+                      </div>
+                    </>
                   )}
                 </>
               )}
