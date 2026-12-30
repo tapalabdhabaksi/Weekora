@@ -22,6 +22,7 @@ import {
   Select,
 } from '../ui';
 import { AnimatedCounter } from '../ui/motion';
+import { IndianRupeeBudgetStack } from '../ui/IndianRupeeBudgetStack';
 
 export interface StepBudgetProps {
   budget: OnboardingBudget;
@@ -128,6 +129,19 @@ export const StepBudget: React.FC<StepBudgetProps> = ({
       )}
 
       <form onSubmit={handleContinue} className="space-y-5">
+        {/* Scrolltide-inspired Interactive Indian Rupee Cash Wallet */}
+        <IndianRupeeBudgetStack
+          totalBudget={budget.totalBudget}
+          currency={budget.currency}
+          onBudgetChange={(nextTotal) => {
+            onChange({
+              ...budget,
+              totalBudget: nextTotal,
+            });
+            setError(null);
+          }}
+        />
+
         {/* Currency + Total Budget + Auto-Distribute */}
         <div className="grid grid-cols-1 sm:grid-cols-12 gap-3.5 items-end">
           <div className="sm:col-span-3">

@@ -14,6 +14,7 @@ import {
 import type { UnplannedBudgetTier } from '../../services/unplannedData';
 import { AlertBanner, Badge, Button, Card, Input, Select } from '../ui';
 import { AnimatedCounter } from '../ui/motion';
+import { IndianRupeeBudgetStack } from '../ui/IndianRupeeBudgetStack';
 
 export interface UnplannedStepBudgetProps {
   overallBudget: number;
@@ -163,6 +164,14 @@ export const UnplannedStepBudget: React.FC<UnplannedStepBudgetProps> = ({
                 : 'Moderate Budget Style'}
           </Badge>
         </div>
+
+        {/* Scrolltide-inspired Interactive Indian Rupee Cash Wallet */}
+        <IndianRupeeBudgetStack
+          totalBudget={overallBudget}
+          currency={currency}
+          onBudgetChange={(nextTotal) => handleBudgetInput(String(nextTotal))}
+          subtitle="Tap ₹50, ₹100, ₹200, or ₹500 notes to stack your spontaneous weekend budget"
+        />
 
         {/* 3 Preset Tier Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">

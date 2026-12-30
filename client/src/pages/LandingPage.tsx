@@ -1,637 +1,628 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
+import { ArrowUpRight, Compass, LayoutDashboard } from 'lucide-react';
+import { DarkPineEstimatorSection } from '../components/landing-sections/DarkPineEstimatorSection';
+import { InteractiveSelector } from '../components/ui/InteractiveSelector';
 import {
-  ArrowRight,
-  Calendar,
-  CheckCircle2,
-  Compass,
-  FileText,
-  MapPin,
-  Receipt,
-  Sliders,
-  Sparkles,
-  Users,
-  Vote,
-  Wallet,
-} from 'lucide-react';
-import { Badge, Button, Card, ProgressBar } from '../components/ui';
+  GlyphMoundVoiceInput,
+  type GlyphMoundVariant,
+} from '../components/ui/GlyphMoundVoiceInput';
+import { FlockBirdsCanvas } from '../components/ui/FlockBirdsCanvas';
 import {
-  AnimatedCounter,
-  ScrollReveal,
-  StaggerContainer,
-  StaggerItem,
-} from '../components/ui/motion';
-import { GlassControls } from '../context/GlassThemeContext';
+  WaterRippleCarousel,
+  WEEKORA_RIPPLE_SLIDES,
+} from '../components/ui/WaterRippleCarousel';
+import { hasCompletedOnboarding } from '../services/onboardingData';
 
-const FEATURES = [
-  {
-    icon: Wallet,
-    title: 'Smart Trip Budgets & Pools',
-    description:
-      'Set category-wise budgets across transportation, hotel, food, activities, and emergency reserves with live visual charts.',
-  },
-  {
-    icon: MapPin,
-    title: 'Destination, Weather & Stays',
-    description:
-      'Explore weekend getaways like Darjeeling, Gangtok, and Shillong, compare hotel stays, and check weather with indoor backups.',
-  },
-  {
-    icon: Sparkles,
-    title: 'AI Weekend Itinerary Architect',
-    description:
-      'Generate day-by-day schedules tuned to your pace and budget, drag-and-drop activities, and confirm your final plan.',
-  },
-  {
-    icon: Vote,
-    title: 'Group Members & Polls',
-    description:
-      'Manage your travel crew, track equal or custom contributions, and vote on stays or activities together.',
-  },
-  {
-    icon: Receipt,
-    title: 'Zero-Friction Expense Splitting',
-    description:
-      'Record expenses with equal or custom shares, track settled vs. unsettled items, and see who owes whom automatically.',
-  },
-  {
-    icon: FileText,
-    title: 'Branded PDF Trip Reports',
-    description:
-      'Export a complete weekend summary with itinerary, budget vs. actuals, member balances, and settlements in one click.',
-  },
-];
-
-const STEPS = [
-  {
-    step: '01',
-    title: 'Create & Invite Your Crew',
-    description:
-      'Pick your route, weekend dates, trip purpose, and target budget. Share a quick invite code so everyone joins in seconds.',
-  },
-  {
-    step: '02',
-    title: 'Discover, Vote & Build with AI',
-    description:
-      'Shortlist places and hotels, run quick group polls, and let Weekora AI draft a balanced day-by-day itinerary to refine.',
-  },
-  {
-    step: '03',
-    title: 'Track Spend & Settle Cleanly',
-    description:
-      'Log road-trip fuel, stays, and meals on the go. Review automated balances and download a polished PDF trip report.',
-  },
-];
-
-type TripStyle = 'budget' | 'balanced' | 'luxury';
-
-const STYLE_RATES: Record<
-  TripStyle,
-  {
-    label: string;
-    stayPerPersonNight: number;
-    foodPerPersonDay: number;
-    activitiesPerPerson: number;
-    transportPerPerson: number;
-  }
-> = {
-  budget: {
-    label: 'Budget',
-    stayPerPersonNight: 1200,
-    foodPerPersonDay: 700,
-    activitiesPerPerson: 600,
-    transportPerPerson: 950,
-  },
-  balanced: {
-    label: 'Balanced',
-    stayPerPersonNight: 2400,
-    foodPerPersonDay: 1250,
-    activitiesPerPerson: 1300,
-    transportPerPerson: 1450,
-  },
-  luxury: {
-    label: 'Luxury',
-    stayPerPersonNight: 5200,
-    foodPerPersonDay: 2400,
-    activitiesPerPerson: 2600,
-    transportPerPerson: 2200,
-  },
-};
-
-function formatINR(val: number): string {
-  return `INR ${Math.round(val).toLocaleString('en-IN')}`;
+interface DestinationCard {
+  id: string;
+  index: string;
+  name: string;
+  region: string;
+  budget: string;
+  nights: string;
+  rotation: number;
+  image: string;
+  to: string;
+  coords: string;
 }
+
+const DESTINATIONS: DestinationCard[] = [
+  {
+    id: 'darjeeling',
+    index: '01',
+    name: 'Darjeeling',
+    region: 'Eastern Himalayas',
+    budget: '₹6,800',
+    nights: '2N',
+    rotation: -6,
+    image:
+      'https://images.unsplash.com/photo-1544735716-392fe2489ffa?auto=format&fit=crop&w=800&q=80',
+    to: '/trips/trip-darjeeling-1',
+    coords: '27.04° N, 88.26° E',
+  },
+  {
+    id: 'gangtok',
+    index: '02',
+    name: 'Gangtok',
+    region: 'Sikkim Ridge',
+    budget: '₹8,400',
+    nights: '2N',
+    rotation: 4,
+    image:
+      'https://images.unsplash.com/photo-1626621341517-bbf3d9990a23?auto=format&fit=crop&w=800&q=80',
+    to: '/plan-mode',
+    coords: '27.33° N, 88.61° E',
+  },
+  {
+    id: 'shillong',
+    index: '03',
+    name: 'Shillong',
+    region: 'Khasi Hills',
+    budget: '₹7,200',
+    nights: '2N',
+    rotation: -3,
+    image:
+      'https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=800&q=80',
+    to: '/plan-mode',
+    coords: '25.57° N, 91.89° E',
+  },
+  {
+    id: 'coorg',
+    index: '04',
+    name: 'Coorg',
+    region: 'Western Ghats',
+    budget: '₹6,400',
+    nights: '2N',
+    rotation: 5,
+    image:
+      'https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?auto=format&fit=crop&w=800&q=80',
+    to: '/plan-mode',
+    coords: '12.33° N, 75.80° E',
+  },
+  {
+    id: 'manali',
+    index: '05',
+    name: 'Manali',
+    region: 'Kullu Valley',
+    budget: '₹7,900',
+    nights: '2N',
+    rotation: -5,
+    image:
+      'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=800&q=80',
+    to: '/plan-mode',
+    coords: '32.24° N, 77.18° E',
+  },
+  {
+    id: 'gokarna',
+    index: '06',
+    name: 'Gokarna',
+    region: 'Konkan Coast',
+    budget: '₹5,600',
+    nights: '2N',
+    rotation: 3,
+    image:
+      'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=800&q=80',
+    to: '/plan-mode',
+    coords: '14.54° N, 74.31° E',
+  },
+];
+
+const VALLEY_BACKDROP =
+  'https://images.unsplash.com/photo-1469474968028-56623f02e42e?auto=format&fit=crop&w=2000&q=85';
+
+const FOOTER_BACKDROP =
+  'https://images.unsplash.com/photo-1454496522488-7a8e488e8606?auto=format&fit=crop&w=2000&q=85';
+
+const PRIMARY_BTN_CLASS =
+  'group inline-flex items-center gap-2 rounded-full bg-[#FAF7F2] text-[#0A0C0B] px-6 py-3 font-mono-telemetry text-[11px] font-semibold tracking-[0.14em] uppercase border border-white/80 shadow-[inset_0_1px_0_rgba(255,255,255,0.85),0_12px_32px_rgba(0,0,0,0.36)] hover:bg-[#EFE8DB] active:translate-y-px transition-all';
+
+const SECONDARY_BTN_CLASS =
+  'group inline-flex items-center gap-2 rounded-full bg-[#0A0C0B]/55 backdrop-blur-md text-[#FAF7F2] px-6 py-3 font-mono-telemetry text-[11px] font-medium tracking-[0.14em] uppercase border border-[#FAF7F2]/24 shadow-[inset_0_1px_0_rgba(255,255,255,0.16)] hover:bg-[#FAF7F2]/12 hover:border-[#FAF7F2]/45 active:translate-y-px transition-all';
 
 export const LandingPage: React.FC = () => {
   const prefersReduced = useReducedMotion();
+  const [onboarded, setOnboarded] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  const [activeDestId, setActiveDestId] = useState<string | null>(null);
+  const [email, setEmail] = useState('');
+  const [subscribed, setSubscribed] = useState(false);
+  const [voiceVariant, setVoiceVariant] = useState<GlyphMoundVariant>('glyph');
+  const [spokenTrip, setSpokenTrip] = useState<string | null>(null);
 
-  // Interactive Weekend Trip Estimator state
-  const [travelers, setTravelers] = useState(5);
-  const [nights, setNights] = useState(1);
-  const [style, setStyle] = useState<TripStyle>('budget');
+  useEffect(() => {
+    setOnboarded(hasCompletedOnboarding());
+  }, []);
 
-  const estimate = useMemo(() => {
-    const rate = STYLE_RATES[style];
-    const days = nights + 1;
-    const stay = rate.stayPerPersonNight * nights * travelers;
-    const food = rate.foodPerPersonDay * days * travelers;
-    const activities = rate.activitiesPerPerson * travelers;
-    const transport = rate.transportPerPerson * travelers;
-    const total = stay + food + activities + transport;
-    const perPerson = Math.round(total / travelers);
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 36);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
-    return {
-      total,
-      perPerson,
-      breakdown: [
-        { label: 'Hotel', amount: stay, pct: Math.round((stay / total) * 100), color: 'bg-[#0F5C5C]' },
-        { label: 'Food', amount: food, pct: Math.round((food / total) * 100), color: 'bg-[#D97706]' },
-        { label: 'Transportation', amount: transport, pct: Math.round((transport / total) * 100), color: 'bg-sky-600' },
-        { label: 'Activities', amount: activities, pct: Math.round((activities / total) * 100), color: 'bg-emerald-600' },
-      ],
-    };
-  }, [travelers, nights, style]);
+  const handleNewsletterSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!email.trim()) return;
+    setSubscribed(true);
+    setEmail('');
+  };
+
+  const leftList = DESTINATIONS.slice(0, 3);
+  const rightList = DESTINATIONS.slice(3, 6);
 
   return (
-    <div className="min-h-screen bg-transparent text-[var(--gw-ink)]">
-      {/* Floating Glass Navbar */}
-      <div className="sticky top-0 z-30 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-3">
-        <header className="gw-glass rounded-[20px] h-[62px] px-4 sm:px-5 flex items-center justify-between gap-3">
-          <Link to="/" className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-[var(--gw-accent)] text-[var(--gw-accent-ink)] shadow-xs">
-              <Compass className="h-5 w-5" />
-            </div>
-            <span className="text-lg font-bold tracking-tight font-display text-[var(--gw-ink)]">
-              Weekora
-            </span>
-          </Link>
+    <div className="min-h-screen bg-[#0A0C0B] text-[#FAF7F2] overflow-x-clip selection:bg-[#D9B36C]/25 selection:text-[#FAF7F2]">
+      {/* Full-page Flockwise-inspired 3D flying birds ambient overlay */}
+      <FlockBirdsCanvas count={160} className="z-[15]" />
 
-          <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-[var(--gw-muted)]">
-            <a href="#estimator" className="hover:text-[var(--gw-ink)]">
-              Trip Estimator
+      {/* ─────────────────────────────────────────────────────────────────────
+          EDITORIAL TOP NAVIGATION
+         ───────────────────────────────────────────────────────────────────── */}
+      <header
+        className={`fixed top-0 inset-x-0 z-50 transition-all duration-300 ${
+          scrolled
+            ? 'bg-[#0A0C0B]/84 backdrop-blur-md border-b border-white/[0.09] py-3.5 shadow-[0_8px_30px_rgba(0,0,0,0.35)]'
+            : 'bg-gradient-to-b from-[#0A0C0B]/75 via-[#0A0C0B]/30 to-transparent py-5'
+        }`}
+      >
+        <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-10 flex items-center justify-between gap-4">
+          <a
+            href="#top"
+            className="font-editorial italic text-[1.65rem] sm:text-[1.85rem] tracking-[-0.02em] text-[#FAF7F2] hover:opacity-85 transition-opacity"
+          >
+            Weekora
+          </a>
+
+          <nav
+            aria-label="Primary navigation"
+            className="hidden md:flex items-center gap-8 font-mono-telemetry text-[11px] tracking-[0.16em] text-[#E8E3D9]/80"
+          >
+            <a href="#destinations" className="hover:text-[#FAF7F2] transition-colors">
+              DESTINATIONS
             </a>
-            <a href="#features" className="hover:text-[var(--gw-ink)]">
-              Features
+            <a href="#story" className="hover:text-[#FAF7F2] transition-colors">
+              EXPERIENCES
             </a>
-            <a href="#workflow" className="hover:text-[var(--gw-ink)]">
-              How It Works
+            <a href="#estimator" className="hover:text-[#FAF7F2] transition-colors">
+              ESTIMATOR
+            </a>
+            <a href="#journey" className="hover:text-[#FAF7F2] transition-colors">
+              PLAN
             </a>
           </nav>
 
-          <div className="flex items-center gap-2 sm:gap-2.5">
-            <GlassControls />
-            <Link to="/dashboard">
-              <Button size="sm" rightIcon={<ArrowRight className="h-4 w-4" />}>
-                Open Dashboard
-              </Button>
+          <div className="flex items-center gap-3">
+            {onboarded && (
+              <Link
+                to="/dashboard"
+                className="hidden sm:inline-flex items-center gap-1.5 font-mono-telemetry text-[11px] tracking-[0.14em] text-[#E8E3D9]/85 hover:text-[#FAF7F2] px-4 py-2 rounded-full border border-white/15 bg-white/[0.04] shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] hover:border-white/30 transition-all"
+              >
+                <LayoutDashboard className="w-3.5 h-3.5" />
+                DASHBOARD
+              </Link>
+            )}
+            <Link
+              to="/plan-mode"
+              className="group inline-flex items-center gap-1.5 font-mono-telemetry text-[11px] tracking-[0.14em] text-[#FAF7F2] hover:text-[#0A0C0B] hover:bg-[#FAF7F2] px-4 py-2 rounded-full border border-white/25 bg-[#0A0C0B]/45 backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.18)] transition-all"
+            >
+              EXPLORE
+              <ArrowUpRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
             </Link>
           </div>
-        </header>
-      </div>
-
-      {/* Hero Section */}
-      <section className="relative overflow-hidden pt-14 pb-20 lg:pt-20 lg:pb-24">
-        <div className="absolute inset-0 pointer-events-none">
-          <div className="absolute -top-24 right-0 h-96 w-96 rounded-full bg-blue-500/20 blur-3xl animate-float" />
-          <div
-            className="absolute bottom-0 -left-24 h-80 w-80 rounded-full bg-violet-500/20 blur-3xl animate-float"
-            style={{ animationDelay: '2.5s' }}
-          />
         </div>
+      </header>
 
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid lg:grid-cols-12 gap-12 items-center">
-          <StaggerContainer className="lg:col-span-6 space-y-6" staggerDelay={0.08}>
-            <StaggerItem>
-              <Badge variant="primary" className="px-3 py-1 text-xs">
-                <Sparkles className="h-3.5 w-3.5" />
-                10-Module Weekend Trip Planner
-              </Badge>
-            </StaggerItem>
+      {/* ─────────────────────────────────────────────────────────────────────
+          CHAPTER 1: WATER RIPPLE CAROUSEL HERO
+         ───────────────────────────────────────────────────────────────────── */}
+      <section id="top" className="relative">
+        <WaterRippleCarousel
+          slides={WEEKORA_RIPPLE_SLIDES}
+          height="100svh"
+          duration={1850}
+          autoplay={6500}
+          ink="#FAF7F2"
+          overlay={
+            <div className="flex flex-wrap items-center gap-3.5">
+              <Link to="/plan-mode" className={PRIMARY_BTN_CLASS}>
+                PLAN A WEEKEND
+                <ArrowUpRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+              </Link>
+              <a href="#estimator" className={SECONDARY_BTN_CLASS}>
+                BUDGET SIMULATOR
+              </a>
+              <Link
+                to="/unplanned-onboarding"
+                className="group inline-flex items-center gap-2 font-mono-telemetry text-[11px] tracking-[0.14em] uppercase text-[#E8E3D9]/80 hover:text-[#FAF7F2] px-3 py-2.5 transition-colors"
+              >
+                <Compass className="w-3.5 h-3.5 text-[#D9B36C] transition-transform duration-200 group-hover:rotate-12" />
+                SURPRISE ME
+              </Link>
+            </div>
+          }
+        />
+      </section>
 
-            <StaggerItem>
-              <h1 className="text-4xl sm:text-5xl lg:text-[54px] font-bold tracking-tight text-slate-900 font-display leading-[1.08]">
-                Plan unforgettable weekends,{' '}
-                <span className="text-[#0F5C5C]">without the group-chat chaos.</span>
-              </h1>
-            </StaggerItem>
+      {/* ─────────────────────────────────────────────────────────────────────
+          CHAPTER 2: DESTINATIONS WORTH WANDERING (POLAROID COLLAGE + INDEX)
+         ───────────────────────────────────────────────────────────────────── */}
+      <section
+        id="destinations"
+        className="relative py-28 sm:py-36 px-5 sm:px-8 lg:px-10 bg-[#0A0C0B] border-t border-white/[0.08]"
+      >
+        <div className="max-w-7xl mx-auto">
+          <div className="text-center max-w-2xl mx-auto">
+            <p className="font-mono-telemetry text-[11px] tracking-[0.2em] text-[#D9B36C] mb-3.5">
+              CURATED 48-HOUR ESCAPES
+            </p>
+            <h2 className="font-editorial text-4xl sm:text-6xl lg:text-[4.5rem] leading-[1.01] tracking-[-0.02em] text-[#FAF7F2]">
+              Destinations
+              <br />
+              <span className="italic text-[#E8E3D9]">Worth Wandering</span>
+            </h2>
+            <p className="mt-5 text-[15px] sm:text-base text-[#E8E3D9]/80 leading-relaxed max-w-lg mx-auto">
+              Six quiet ridges, valleys, and coastlines paced for Friday-night departures and
+              clear-headed Monday returns.
+            </p>
+          </div>
 
-            <StaggerItem>
-              <p className="text-base sm:text-lg text-slate-600 leading-relaxed max-w-xl">
-                Weekora brings your travel crew, AI-crafted itineraries, destination discovery,
-                hotel comparisons, weather forecasts, shared budgets, and instant expense
-                settlements into one calm workspace.
-              </p>
-            </StaggerItem>
-
-            <StaggerItem>
-              <div className="flex flex-wrap items-center gap-3 pt-2">
-                <Link to="/dashboard">
-                  <Button size="lg" rightIcon={<ArrowRight className="h-4 w-4" />}>
-                    Start Planning
-                  </Button>
-                </Link>
-
-                <Link to="/trips/trip-darjeeling-1">
-                  <Button
-                    variant="outline"
-                    size="lg"
-                    leftIcon={<Sparkles className="h-4 w-4 text-[#D97706]" />}
+          {/* Wanderlust 3-Column Index + Polaroid Collage Layout */}
+          <div className="mt-16 grid lg:grid-cols-12 gap-10 lg:gap-6 items-center">
+            {/* Left Numbered Index (01 - 03) */}
+            <div className="lg:col-span-3 flex lg:flex-col flex-wrap justify-center gap-4 lg:gap-5">
+              {leftList.map((dest) => {
+                const isActive = activeDestId === dest.id;
+                return (
+                  <Link
+                    key={dest.id}
+                    to={dest.to}
+                    onMouseEnter={() => setActiveDestId(dest.id)}
+                    onMouseLeave={() => setActiveDestId(null)}
+                    className={`group flex items-baseline gap-3.5 font-mono-telemetry text-xs transition-colors ${
+                      isActive ? 'text-[#FAF7F2]' : 'text-[#E8E3D9]/65 hover:text-[#FAF7F2]'
+                    }`}
                   >
-                    Explore Darjeeling Plan
-                  </Button>
-                </Link>
-              </div>
-            </StaggerItem>
-
-            <StaggerItem>
-              <div className="pt-4 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs font-medium text-slate-500">
-                <span className="inline-flex items-center gap-1.5">
-                  <CheckCircle2 className="h-4 w-4 text-[#0F5C5C]" />
-                  AI Day-by-Day Schedules
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <CheckCircle2 className="h-4 w-4 text-[#0F5C5C]" />
-                  Automated Split Settlements
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <CheckCircle2 className="h-4 w-4 text-[#0F5C5C]" />
-                  1-Click PDF Trip Reports
-                </span>
-              </div>
-            </StaggerItem>
-          </StaggerContainer>
-
-          {/* Editorial Visual Preview Stack */}
-          <StaggerContainer className="lg:col-span-6 space-y-4" staggerDelay={0.1} delayChildren={0.12}>
-            <StaggerItem>
-              <Card interactive className="p-6 shadow-lg border-[#E2DFD7]">
-                <div className="flex items-start justify-between gap-4">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <Badge variant="success">Confirmed</Badge>
-                      <span className="text-xs font-medium text-slate-500">
-                        Siliguri / NJP → Darjeeling
-                      </span>
-                    </div>
-                    <h3 className="mt-2 text-xl font-bold text-slate-900 font-display">
-                      Darjeeling Weekend Trip – 2 Days
-                    </h3>
-                    <div className="mt-1 flex items-center gap-3 text-xs text-slate-500">
-                      <span className="inline-flex items-center gap-1">
-                        <Calendar className="h-3.5 w-3.5" /> 2 Days • Sat–Sun
-                      </span>
-                      <span className="inline-flex items-center gap-1">
-                        <Users className="h-3.5 w-3.5" /> 5 Friends
-                      </span>
-                    </div>
-                  </div>
-                  <div className="text-right">
-                    <p className="text-xs text-slate-500">Budget</p>
-                    <p className="text-lg font-bold text-[#0F5C5C]">INR 15,000</p>
-                  </div>
-                </div>
-
-                <div className="mt-5">
-                  <ProgressBar
-                    value={74}
-                    variant="primary"
-                    label="INR 11,050 spent of INR 15,000"
-                    showValue
-                  />
-                </div>
-
-                <div className="mt-5 grid grid-cols-3 gap-2.5">
-                  <div className="rounded-xl bg-[#FAFAF8] border border-[#ECE9E1] p-3">
-                    <p className="text-[11px] text-slate-500">AI Itinerary</p>
-                    <p className="mt-0.5 text-sm font-semibold text-slate-900">7 Stops</p>
-                  </div>
-                  <div className="rounded-xl bg-[#FAFAF8] border border-[#ECE9E1] p-3">
-                    <p className="text-[11px] text-slate-500">Hotel Split</p>
-                    <p className="mt-0.5 text-sm font-semibold text-slate-900">₹1,000 / friend</p>
-                  </div>
-                  <div className="rounded-xl bg-[#FAFAF8] border border-[#ECE9E1] p-3">
-                    <p className="text-[11px] text-slate-500">Avg / Person</p>
-                    <p className="mt-0.5 text-sm font-semibold text-slate-900">INR 3,000</p>
-                  </div>
-                </div>
-              </Card>
-            </StaggerItem>
-
-            <StaggerItem>
-              <div className="grid sm:grid-cols-2 gap-4">
-                <Card
-                  interactive
-                  className="p-4 bg-[#0F5C5C] text-white border-transparent shadow-md"
-                >
-                  <div className="flex items-center gap-2 text-teal-200 text-xs font-medium">
-                    <Sparkles className="h-3.5 w-3.5" />
-                    Day 1 • AI Highlight
-                  </div>
-                  <p className="mt-1.5 text-sm font-semibold">
-                    04:30 Tiger Hill Sunrise &amp; Batasia Loop
-                  </p>
-                  <p className="mt-1 text-xs text-teal-100/85">
-                    Followed by Ghoom Monastery, check-in, and evening stroll on Mall Road.
-                  </p>
-                </Card>
-
-                <Card interactive className="p-4 border-[#E2DFD7] shadow-md">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-slate-700">
-                      Instant Settlements
+                    <span className="text-[#D9B36C]">{dest.index}</span>
+                    <span className="tracking-[0.16em]">{dest.name.toUpperCase()}</span>
+                    <span className="hidden xl:inline text-[11px] text-[#E8E3D9]/45 group-hover:text-[#E8E3D9]/80">
+                      {dest.budget}
                     </span>
-                    <Badge variant="accent">Auto-Split</Badge>
-                  </div>
-                  <div className="mt-2.5 space-y-1.5 text-xs">
-                    <div className="flex items-center justify-between text-slate-600">
-                      <span>Kabir → Aarav</span>
-                      <span className="font-semibold text-slate-900">INR 2,210</span>
-                    </div>
-                    <div className="flex items-center justify-between text-slate-600">
-                      <span>Priya → Aarav</span>
-                      <span className="font-semibold text-slate-900">INR 710</span>
-                    </div>
-                  </div>
-                </Card>
-              </div>
-            </StaggerItem>
-          </StaggerContainer>
+                  </Link>
+                );
+              })}
+            </div>
+
+            {/* Center Scattered Polaroid Grid */}
+            <div className="lg:col-span-6 grid grid-cols-2 sm:grid-cols-3 gap-5 sm:gap-6 py-4">
+              {DESTINATIONS.map((dest) => {
+                const isHighlighted = activeDestId === dest.id;
+                const isDimmed = activeDestId !== null && !isHighlighted;
+                return (
+                  <motion.div
+                    key={dest.id}
+                    whileHover={prefersReduced ? undefined : { y: -8, rotate: 0, scale: 1.04 }}
+                    transition={{ type: 'spring', stiffness: 320, damping: 24 }}
+                    style={{
+                      rotate: prefersReduced ? 0 : dest.rotation,
+                    }}
+                    className={`transition-opacity duration-200 ${
+                      isDimmed ? 'opacity-45' : 'opacity-100'
+                    }`}
+                  >
+                    <Link
+                      to={dest.to}
+                      onMouseEnter={() => setActiveDestId(dest.id)}
+                      onMouseLeave={() => setActiveDestId(null)}
+                      className={`block bg-[#FAF7F2] p-2.5 pb-4 rounded-[3px] shadow-[0_24px_55px_rgba(0,0,0,0.68)] ring-1 transition-all ${
+                        isHighlighted ? 'ring-[#D9B36C]' : 'ring-black/15'
+                      }`}
+                    >
+                      <div className="aspect-[4/4.4] w-full overflow-hidden bg-[#161B18]">
+                        <img
+                          src={dest.image}
+                          alt={`${dest.name}, ${dest.region}`}
+                          loading="lazy"
+                          className="w-full h-full object-cover transition-transform duration-500 hover:scale-105"
+                        />
+                      </div>
+                      <div className="mt-3 px-0.5 flex items-baseline justify-between gap-1 text-[#181512]">
+                        <span className="font-editorial italic text-[17px] leading-none">
+                          {dest.name}
+                        </span>
+                        <span className="font-mono-telemetry text-[10px] text-[#181512]/70">
+                          {dest.budget} · {dest.nights}
+                        </span>
+                      </div>
+                    </Link>
+                  </motion.div>
+                );
+              })}
+            </div>
+
+            {/* Right Numbered Index (04 - 06) */}
+            <div className="lg:col-span-3 flex lg:flex-col flex-wrap justify-center lg:items-end gap-4 lg:gap-5">
+              {rightList.map((dest) => {
+                const isActive = activeDestId === dest.id;
+                return (
+                  <Link
+                    key={dest.id}
+                    to={dest.to}
+                    onMouseEnter={() => setActiveDestId(dest.id)}
+                    onMouseLeave={() => setActiveDestId(null)}
+                    className={`group flex items-baseline gap-3.5 font-mono-telemetry text-xs transition-colors ${
+                      isActive ? 'text-[#FAF7F2]' : 'text-[#E8E3D9]/65 hover:text-[#FAF7F2]'
+                    }`}
+                  >
+                    <span className="hidden xl:inline text-[11px] text-[#E8E3D9]/45 group-hover:text-[#E8E3D9]/80">
+                      {dest.budget}
+                    </span>
+                    <span className="tracking-[0.16em]">{dest.name.toUpperCase()}</span>
+                    <span className="text-[#D9B36C]">{dest.index}</span>
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
         </div>
       </section>
 
-      {/* Interactive Weekend Trip Estimator Widget */}
-      <section id="estimator" className="pb-20">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <ScrollReveal>
-            <Card padding="lg" className="border-[#E2DFD7] shadow-lg overflow-hidden">
-              <div className="grid lg:grid-cols-12 gap-8 items-center">
-                <div className="lg:col-span-7 space-y-6">
-                  <div>
-                    <Badge variant="accent" className="mb-2">
-                      <Sliders className="h-3 w-3" />
-                      Interactive Weekend Estimator
-                    </Badge>
-                    <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 font-display">
-                      Preview your group’s weekend budget in real time.
-                    </h2>
-                    <p className="mt-1 text-sm text-slate-500">
-                      Adjust crew size, trip length, and comfort level to see an instant per-person
-                      breakdown before you even create a trip.
-                    </p>
-                  </div>
+      {/* ─────────────────────────────────────────────────────────────────────
+          CHAPTER 3: GO SOMEWHERE THAT STAYS WITH YOU (INTERACTIVE SELECTOR)
+         ───────────────────────────────────────────────────────────────────── */}
+      <section
+        id="story"
+        className="relative py-28 sm:py-36 px-5 sm:px-8 lg:px-10 overflow-hidden bg-[#0E1210]"
+      >
+        {/* Windswept Valley Backdrop */}
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-cover bg-center"
+          style={{
+            backgroundImage: `url(${VALLEY_BACKDROP})`,
+            filter: 'brightness(0.32) contrast(1.06) saturate(0.75)',
+          }}
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-gradient-to-b from-[#0A0C0B] via-transparent to-[#0A0C0B]"
+        />
 
-                  {/* Sliders */}
-                  <div className="grid sm:grid-cols-2 gap-6">
-                    <div className="space-y-2">
-                      <div className="flex items-center justify-between text-sm">
-                        <label htmlFor="est-travelers" className="font-medium text-slate-700">
-                          Travelers
-                        </label>
-                        <span className="font-bold text-[#0F5C5C]">
-                          {travelers} {travelers === 1 ? 'person' : 'people'}
-                        </span>
-                      </div>
-                      <input
-                        id="est-travelers"
-                        type="range"
-                        min={2}
-                        max={10}
-                        value={travelers}
-                        onChange={(e) => setTravelers(Number(e.target.value))}
-                        className="w-full accent-[#0F5C5C] cursor-pointer"
-                      />
-                      <div className="flex justify-between text-[11px] text-slate-400">
-                        <span>2</span>
-                        <span>6</span>
-                        <span>10</span>
-                      </div>
-                    </div>
+        <div className="relative z-10 max-w-6xl mx-auto">
+          <div className="text-center max-w-2xl mx-auto">
+            <p className="font-mono-telemetry text-[11px] tracking-[0.2em] text-[#D9B36C] mb-3.5">
+              ESCAPE IN STYLE · SELECT YOUR WEEKEND VIBE
+            </p>
+            <h2 className="font-editorial text-4xl sm:text-6xl lg:text-[4.5rem] leading-[1.02] tracking-[-0.02em] text-[#FAF7F2]">
+              Go Somewhere That
+              <br />
+              <span className="italic text-[#E8E3D9]">Stays With You</span>
+            </h2>
+            <p className="mt-5 text-[15px] sm:text-base text-[#E8E3D9]/80 leading-relaxed max-w-xl mx-auto">
+              Tap any experience to preview stays, campfires, lakeside docks, and guided ridge treks
+              tailored to your crew&apos;s weekend budget.
+            </p>
+          </div>
 
-                    <div className="space-y-2">
-                      <div className="flex items-center justify-between text-sm">
-                        <label htmlFor="est-nights" className="font-medium text-slate-700">
-                          Nights
-                        </label>
-                        <span className="font-bold text-[#0F5C5C]">
-                          {nights} {nights === 1 ? 'night' : 'nights'} ({nights + 1} days)
-                        </span>
-                      </div>
-                      <input
-                        id="est-nights"
-                        type="range"
-                        min={1}
-                        max={4}
-                        value={nights}
-                        onChange={(e) => setNights(Number(e.target.value))}
-                        className="w-full accent-[#0F5C5C] cursor-pointer"
-                      />
-                      <div className="flex justify-between text-[11px] text-slate-400">
-                        <span>1 night</span>
-                        <span>2 nights</span>
-                        <span>4 nights</span>
-                      </div>
-                    </div>
-                  </div>
+          <div className="mt-14">
+            <InteractiveSelector />
+          </div>
 
-                  {/* Style Pill Selector */}
-                  <div className="space-y-2">
-                    <span className="block text-sm font-medium text-slate-700">Trip Style</span>
-                    <div className="inline-flex rounded-xl bg-[#F4F2EC] p-1">
-                      {(['budget', 'balanced', 'luxury'] as const).map((key) => {
-                        const active = style === key;
-                        return (
-                          <button
-                            key={key}
-                            type="button"
-                            onClick={() => setStyle(key)}
-                            className={`relative rounded-lg px-4 py-2 text-xs sm:text-sm font-medium cursor-pointer transition-colors ${
-                              active ? 'text-slate-900' : 'text-slate-600 hover:text-slate-900'
-                            }`}
-                          >
-                            {active && (
-                              <motion.span
-                                layoutId="estimatorStylePill"
-                                transition={
-                                  prefersReduced
-                                    ? { duration: 0 }
-                                    : { type: 'spring', stiffness: 420, damping: 32 }
-                                }
-                                className="absolute inset-0 rounded-lg bg-white shadow-xs"
-                              />
-                            )}
-                            <span className="relative z-10">{STYLE_RATES[key].label}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                </div>
+          <div className="mt-12 flex flex-wrap items-center justify-between gap-4 border-t border-white/12 pt-6">
+            <p className="font-mono-telemetry text-[11px] tracking-[0.14em] text-[#E8E3D9]/70">
+              WE PLAN WEEKENDS FOR THE MOMENTS THAT DON&apos;T FIT ON A SPREADSHEET.
+            </p>
+            <Link
+              to="/trips/trip-darjeeling-1"
+              className="group inline-flex items-center gap-1.5 font-mono-telemetry text-[11px] tracking-[0.14em] text-[#FAF7F2] border-b border-[#D9B36C]/60 pb-1 hover:border-[#FAF7F2] transition-colors"
+            >
+              OPEN SAMPLE DARJEELING TRIP
+              <ArrowUpRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+            </Link>
+          </div>
+        </div>
+      </section>
 
-                {/* Live Animated Estimate Output */}
-                <div className="lg:col-span-5 rounded-2xl bg-[#FAFAF8] border border-[#E7E5E0] p-6 space-y-5">
-                  <div className="flex items-end justify-between gap-4 border-b border-[#E7E5E0] pb-4">
-                    <div>
-                      <p className="text-xs font-medium text-slate-500">Estimated Per Person</p>
-                      <p className="mt-1 text-3xl font-bold text-[#0F5C5C] font-display">
-                        <AnimatedCounter
-                          value={estimate.perPerson}
-                          duration={0.45}
-                          formatter={formatINR}
-                        />
-                      </p>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-xs text-slate-500">Group Total</p>
-                      <p className="text-base font-bold text-slate-900">
-                        <AnimatedCounter
-                          value={estimate.total}
-                          duration={0.45}
-                          formatter={formatINR}
-                        />
-                      </p>
-                    </div>
-                  </div>
+      {/* ─────────────────────────────────────────────────────────────────────
+          CHAPTER 4: PRESERVED LIVE WEEKEND POOL SIMULATOR (#estimator)
+         ───────────────────────────────────────────────────────────────────── */}
+      <DarkPineEstimatorSection />
 
-                  <div className="space-y-3">
-                    {estimate.breakdown.map((item) => (
-                      <div key={item.label} className="space-y-1">
-                        <div className="flex items-center justify-between text-xs">
-                          <span className="font-medium text-slate-700">{item.label}</span>
-                          <span className="text-slate-600">
-                            <AnimatedCounter
-                              value={item.amount}
-                              duration={0.4}
-                              formatter={formatINR}
-                            />{' '}
-                            <span className="text-slate-400">({item.pct}%)</span>
-                          </span>
-                        </div>
-                        <div className="h-2 w-full rounded-full bg-[#ECE9E1] overflow-hidden">
-                          <motion.div
-                            className={`h-full rounded-full ${item.color}`}
-                            animate={{ width: `${item.pct}%` }}
-                            transition={
-                              prefersReduced
-                                ? { duration: 0 }
-                                : { type: 'spring', stiffness: 260, damping: 28 }
-                            }
-                          />
-                        </div>
-                      </div>
-                    ))}
-                  </div>
+      {/* ─────────────────────────────────────────────────────────────────────
+          CHAPTER 5: PLAN A JOURNEY (VOICE PROMPT + MISTY FOOTER)
+         ───────────────────────────────────────────────────────────────────── */}
+      <section
+        id="journey"
+        className="relative pt-28 sm:pt-36 pb-14 px-5 sm:px-8 lg:px-10 overflow-hidden bg-[#121614]"
+      >
+        {/* Misty Mountain Backdrop */}
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-cover bg-center"
+          style={{
+            backgroundImage: `url(${FOOTER_BACKDROP})`,
+            filter: 'brightness(0.55) contrast(0.95) saturate(0.75)',
+          }}
+        />
+        {/* Soft Overcast Top Mist fading into Dark Forest Base */}
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-gradient-to-b from-[#D9DDD9]/88 via-[#252E28]/58 to-[#0A0D0B]/96"
+        />
 
-                  <Link to="/dashboard" className="block pt-1">
-                    <Button className="w-full" size="lg" rightIcon={<ArrowRight className="h-4 w-4" />}>
-                      Start Planning This Trip
-                    </Button>
+        <div className="relative z-10 max-w-7xl mx-auto">
+          {/* Plan a Journey Voice Prompt */}
+          <div className="text-center max-w-2xl mx-auto">
+            <p className="font-mono-telemetry text-[11px] tracking-[0.2em] text-[#181512]/70 mb-3">
+              VOICE-FIRST TRIP BRIEFING
+            </p>
+            <h2 className="font-editorial text-4xl sm:text-6xl lg:text-[4.25rem] text-[#181512] tracking-[-0.02em] leading-[1.02]">
+              Plan a Journey
+            </h2>
+
+            <div className="mt-5 inline-flex items-center rounded-full bg-[#0A0C0B]/40 backdrop-blur-md p-1 ring-1 ring-white/20 shadow-[inset_0_1px_0_rgba(255,255,255,0.14)]">
+              {(['glyph', 'dots'] as const).map((mode) => (
+                <button
+                  key={mode}
+                  type="button"
+                  onClick={() => setVoiceVariant(mode)}
+                  className={`px-3.5 py-1.5 rounded-full font-mono-telemetry text-[11px] tracking-[0.14em] uppercase transition-all cursor-pointer ${
+                    voiceVariant === mode
+                      ? 'bg-[#FAF7F2] text-[#0A0C0B] font-semibold shadow-sm'
+                      : 'text-[#FAF7F2]/80 hover:text-[#FAF7F2]'
+                  }`}
+                >
+                  {mode}
+                </button>
+              ))}
+            </div>
+
+            <div className="mt-7">
+              <GlyphMoundVoiceInput
+                variant={voiceVariant}
+                phrase={
+                  'Plan a 2-night Darjeeling weekend for 5\u00a0friends under ₹35,000, with Tiger\u00a0Hill sunrise and auto-split expenses.'
+                }
+                placeholder="Tap Speak and describe your weekend…"
+                listeningLabel="Listening to your trip…"
+                confirmationSpeech="Got it! Ready to plan your weekend getaway."
+                autoPlay={true}
+                height="auto"
+                onTranscript={(text) => setSpokenTrip(text)}
+              />
+
+              {spokenTrip && (
+                <div className="mt-4 mx-auto max-w-xl rounded-full bg-[#0A0C0B]/85 backdrop-blur-md ring-1 ring-[#D9B36C]/40 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-left shadow-[0_14px_36px_rgba(0,0,0,0.45)]">
+                  <p className="text-xs text-[#FAF7F2]/90 truncate max-w-[340px] sm:max-w-[380px]">
+                    <span className="font-mono-telemetry text-[10px] tracking-[0.14em] uppercase text-[#D9B36C] mr-2">
+                      Heard:
+                    </span>
+                    {spokenTrip}
+                  </p>
+                  <Link
+                    to="/plan-mode"
+                    state={{ voicePrompt: spokenTrip }}
+                    className="inline-flex items-center gap-1 rounded-full bg-[#D9B36C] text-[#0A0C0B] px-3.5 py-1 font-mono-telemetry text-[10px] font-semibold tracking-[0.14em] uppercase hover:bg-[#e4c382] transition-colors shrink-0"
+                  >
+                    Plan This Trip →
                   </Link>
                 </div>
+              )}
+            </div>
+
+            <div className="mt-9 flex flex-wrap items-center justify-center gap-3.5">
+              <Link to="/plan-mode" className={PRIMARY_BTN_CLASS}>
+                START PLANNING
+                <ArrowUpRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+              </Link>
+              <Link to="/onboarding" className={SECONDARY_BTN_CLASS}>
+                SET PREFERENCES
+              </Link>
+            </div>
+          </div>
+
+          {/* Integrated Editorial Footer */}
+          <footer className="mt-28 pt-12 border-t border-white/15">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-10">
+              <div className="lg:col-span-3">
+                <span className="font-editorial italic text-[1.75rem] text-[#FAF7F2]">
+                  Weekora
+                </span>
+                <p className="mt-3 text-[14px] text-[#E8E3D9]/75 max-w-xs leading-relaxed">
+                  Weekend travel planning &amp; transparent group pool budgeting for quiet escapes.
+                </p>
               </div>
-            </Card>
-          </ScrollReveal>
-        </div>
-      </section>
 
-      {/* 6-Feature Grid */}
-      <section id="features" className="py-20 bg-transparent border-y border-[var(--gw-border)]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <ScrollReveal className="max-w-2xl">
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#0F5C5C]">
-              Built for Weekend Escapes
-            </p>
-            <h2 className="mt-2 text-3xl sm:text-4xl font-bold text-slate-900 font-display">
-              Everything your group needs from idea to settlement.
-            </h2>
-          </ScrollReveal>
+              <div className="lg:col-span-2">
+                <p className="font-mono-telemetry text-[11px] tracking-[0.16em] text-[#D9B36C] mb-3.5">
+                  DESTINATIONS
+                </p>
+                <ul className="space-y-2.5 font-mono-telemetry text-[11px] tracking-[0.12em] text-[#E8E3D9]/80">
+                  <li>
+                    <Link to="/trips/trip-darjeeling-1" className="hover:text-[#FAF7F2]">
+                      DARJEELING
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/plan-mode" className="hover:text-[#FAF7F2]">
+                      GANGTOK
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/plan-mode" className="hover:text-[#FAF7F2]">
+                      SHILLONG
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/plan-mode" className="hover:text-[#FAF7F2]">
+                      COORG
+                    </Link>
+                  </li>
+                </ul>
+              </div>
 
-          <div className="mt-12 grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {FEATURES.map((feature, idx) => {
-              const Icon = feature.icon;
-              return (
-                <ScrollReveal key={feature.title} delay={idx * 0.06}>
-                  <Card interactive className="p-6 h-full">
-                    <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-teal-50 text-[#0F5C5C]">
-                      <Icon className="h-5 w-5" />
-                    </div>
-                    <h3 className="mt-4 text-lg font-semibold text-slate-900 font-display">
-                      {feature.title}
-                    </h3>
-                    <p className="mt-2 text-sm text-slate-600 leading-relaxed">
-                      {feature.description}
-                    </p>
-                  </Card>
-                </ScrollReveal>
-              );
-            })}
-          </div>
-        </div>
-      </section>
+              <div className="lg:col-span-2">
+                <p className="font-mono-telemetry text-[11px] tracking-[0.16em] text-[#D9B36C] mb-3.5">
+                  EXPERIENCES
+                </p>
+                <ul className="space-y-2.5 font-mono-telemetry text-[11px] tracking-[0.12em] text-[#E8E3D9]/80">
+                  <li>
+                    <a href="#estimator" className="hover:text-[#FAF7F2]">
+                      BUDGET SIMULATOR
+                    </a>
+                  </li>
+                  <li>
+                    <Link to="/plan-mode" className="hover:text-[#FAF7F2]">
+                      PLAN MODE
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/unplanned-onboarding" className="hover:text-[#FAF7F2]">
+                      SURPRISE WEEKEND
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/dashboard" className="hover:text-[#FAF7F2]">
+                      DASHBOARD
+                    </Link>
+                  </li>
+                </ul>
+              </div>
 
-      {/* 3-Step Workflow */}
-      <section id="workflow" className="py-20">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <ScrollReveal className="text-center max-w-2xl mx-auto">
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#D97706]">
-              Simple 3-Step Flow
-            </p>
-            <h2 className="mt-2 text-3xl sm:text-4xl font-bold text-slate-900 font-display">
-              From Friday impulse to Sunday memories.
-            </h2>
-          </ScrollReveal>
-
-          <div className="mt-12 grid md:grid-cols-3 gap-6">
-            {STEPS.map((item, idx) => (
-              <ScrollReveal key={item.step} delay={idx * 0.08}>
-                <Card interactive className="p-6 h-full relative overflow-hidden">
-                  <span className="text-4xl font-bold text-[#0F5C5C]/15 font-display">
-                    {item.step}
-                  </span>
-                  <h3 className="mt-3 text-lg font-semibold text-slate-900 font-display">
-                    {item.title}
-                  </h3>
-                  <p className="mt-2 text-sm text-slate-600 leading-relaxed">
-                    {item.description}
-                  </p>
-                </Card>
-              </ScrollReveal>
-            ))}
-          </div>
-
-          <ScrollReveal delay={0.1}>
-            <div className="mt-14 rounded-3xl bg-[#0F5C5C] px-8 py-12 text-center text-white shadow-xl">
-              <h3 className="text-2xl sm:text-3xl font-bold font-display">
-                Ready to plan your next weekend getaway?
-              </h3>
-              <p className="mt-2 text-sm sm:text-base text-teal-100 max-w-xl mx-auto">
-                Jump straight into the pre-seeded Darjeeling, Gangtok &amp; Shillong workspace or
-                create your own weekend trip in seconds.
-              </p>
-              <div className="mt-6 flex flex-wrap justify-center gap-3">
-                <Link to="/dashboard">
-                  <Button variant="secondary" size="lg" rightIcon={<ArrowRight className="h-4 w-4" />}>
-                    Open Dashboard
-                  </Button>
-                </Link>
+              <div className="lg:col-span-5">
+                <p className="font-mono-telemetry text-[11px] tracking-[0.14em] text-[#E8E3D9]/85 leading-relaxed">
+                  STORIES, ROUTES, AND QUIET WEEKENDS WORTH LEAVING FOR.
+                </p>
+                <form
+                  onSubmit={handleNewsletterSubmit}
+                  className="mt-4 flex items-center gap-2 border-b border-white/25 focus-within:border-[#D9B36C] pb-2.5 transition-colors"
+                >
+                  <input
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="EMAIL ADDRESS"
+                    aria-label="Email address for weekend dispatches"
+                    className="w-full bg-transparent text-xs font-mono-telemetry tracking-[0.1em] text-[#FAF7F2] placeholder:text-[#E8E3D9]/45 focus:outline-none"
+                  />
+                  <button
+                    type="submit"
+                    className="font-mono-telemetry text-[11px] tracking-[0.14em] text-[#FAF7F2] hover:text-[#D9B36C] cursor-pointer shrink-0"
+                  >
+                    {subscribed ? 'JOINED ✓' : 'JOIN →'}
+                  </button>
+                </form>
               </div>
             </div>
-          </ScrollReveal>
+
+            <div className="mt-12 pt-6 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-3 font-mono-telemetry text-[11px] tracking-[0.14em] text-[#E8E3D9]/55">
+              <span>© {new Date().getFullYear()} WEEKORA. ALL RIGHTS RESERVED.</span>
+              <span>DESIGNED FOR 48-HOUR ESCAPES</span>
+            </div>
+          </footer>
         </div>
       </section>
-
-      {/* Footer */}
-      <footer className="border-t border-[var(--gw-border)] gw-glass rounded-none py-8">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-slate-500">
-          <div className="flex items-center gap-2 font-semibold text-slate-800">
-            <Compass className="h-4 w-4 text-[#0F5C5C]" />
-            Weekora – Weekend Planner
-          </div>
-          <p className="text-xs">
-            Collaborative itineraries, smart budgets, group voting &amp; instant settlements.
-          </p>
-        </div>
-      </footer>
     </div>
   );
 };

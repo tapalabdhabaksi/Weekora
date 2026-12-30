@@ -10,15 +10,6 @@ import { ModeSelectionPage } from './pages/ModeSelectionPage';
 import { OnboardingPage } from './pages/OnboardingPage';
 import { TripDetailPage } from './pages/TripDetailPage';
 import { UnplannedOnboardingPage } from './pages/UnplannedOnboardingPage';
-import { hasCompletedOnboarding } from './services/onboardingData';
-
-function RootRoute() {
-  return hasCompletedOnboarding() ? (
-    <Navigate to="/dashboard" replace />
-  ) : (
-    <ModeSelectionPage />
-  );
-}
 
 function AnimatedRoutes() {
   const location = useLocation();
@@ -38,11 +29,11 @@ function AnimatedRoutes() {
         }
       >
         <Routes location={location}>
-          <Route path="/" element={<RootRoute />} />
+          <Route path="/" element={<LandingPage />} />
           <Route path="/plan-mode" element={<ModeSelectionPage />} />
           <Route path="/onboarding" element={<OnboardingPage />} />
           <Route path="/unplanned-onboarding" element={<UnplannedOnboardingPage />} />
-          <Route path="/landing" element={<LandingPage />} />
+          <Route path="/landing" element={<Navigate to="/" replace />} />
           <Route path="/dashboard" element={<DashboardPage />} />
           <Route path="/trips/:tripId" element={<TripDetailPage />} />
           <Route path="/account" element={<AccountPage />} />
