@@ -22,6 +22,7 @@ import {
   LayoutGrid,
   MapPin,
   Mountain,
+  Radio,
   Receipt,
   ShieldAlert,
   Sparkles,
@@ -40,6 +41,7 @@ import { DynamicWorkspaceOverview } from '../components/trip/DynamicWorkspaceOve
 import { ExpensesTab } from '../components/trip/ExpensesTab';
 import { HotelsTab } from '../components/trip/HotelsTab';
 import { ItineraryTab } from '../components/trip/ItineraryTab';
+import { LiveTripTab } from '../components/trip/LiveTripTab';
 import { PlacesTab } from '../components/trip/PlacesTab';
 import { ReportTab } from '../components/trip/ReportTab';
 import { WeatherTab } from '../components/trip/WeatherTab';
@@ -83,6 +85,7 @@ import {
 
 type TabKey =
   | 'overview'
+  | 'live'
   | 'ai-planner'
   | 'collaboration'
   | 'budget'
@@ -100,6 +103,7 @@ const PRIMARY_TABS: {
   icon: React.ComponentType<{ className?: string }>;
 }[] = [
   { key: 'overview', label: 'Overview', icon: LayoutGrid },
+  { key: 'live', label: 'Live Mode', icon: Radio },
   { key: 'ai-planner', label: 'Trip Planner', icon: Sparkles },
   { key: 'collaboration', label: 'Members', icon: Users },
   { key: 'budget', label: 'Budget', icon: Wallet },
@@ -134,6 +138,8 @@ const PURPOSE_ICONS: Record<TripPurpose, React.ComponentType<{ className?: strin
 
 function getStatusBadge(status: TripStatus): { label: string; variant: BadgeVariant } {
   switch (status) {
+    case 'active':
+      return { label: 'Live Now', variant: 'success' };
     case 'confirmed':
       return { label: 'Confirmed', variant: 'success' };
     case 'completed':
@@ -783,6 +789,21 @@ export const TripDetailPage: React.FC = () => {
                   </Button>
                 </motion.div>
 
+                <motion.div whileTap={prefersReduced ? undefined : { scale: 0.96 }}>
+                  <Button
+                    variant={trip.status === 'active' ? 'primary' : 'outline'}
+                    size="sm"
+                    onClick={() => {
+                      const nextStatus = trip.status === 'active' ? 'confirmed' : 'active';
+                      void handleUpdateTripStatus(nextStatus);
+                      if (nextStatus === 'active') setActiveTab('live');
+                    }}
+                    leftIcon={<Radio className="h-3.5 w-3.5" />}
+                  >
+                    {trip.status === 'active' ? 'Live Now' : 'Go Live'}
+                  </Button>
+                </motion.div>
+
                 {isOrganizer && (
                   <motion.div whileTap={prefersReduced ? undefined : { scale: 0.96 }}>
                     <Button
@@ -975,6 +996,49 @@ export const TripDetailPage: React.FC = () => {
               onCreatePoll={handleCreatePoll}
               onVotePoll={handleVotePoll}
               onTogglePollStatus={handleTogglePollStatus}
+            />
+          )}
+
+          {activeTab === 'live' && (
+            <LiveTripTab
+              trip={trip}
+              members={members}
+              budgetCategories={budgetCategories}
+              expenses={expenses}
+              savedHotels={savedHotels}
+              itinerary={itinerary}
+              onUpdateItinerary={handleSaveItinerary}
+              onUpdateTripStatus={handleUpdateTripStatus}
+              onQuickAddExpense={async ({
+                title,
+                amount,
+                category,
+                paidByMemberId,
+                paidByName,
+              }) => {
+                const payer = members.find((m) => m.id === paidByMemberId) ?? members[0];
+                const splits = calculateEqualSplits(amount, members);
+                await handleAddExpense({
+                  tripId: trip.id,
+                  description: title,
+                  amount,
+                  category,
+                  paidByMemberId: payer?.id || user.id,
+                  paidByName: paidByName || payer?.name || user.fullName,
+                  paymentMethod: 'UPI / Cash',
+                  date: new Date().toISOString().slice(0, 10),
+                  splitType: 'equal',
+                  splits,
+                });
+              }}
+              onCreateQuickPoll={async (title, options) => {
+                await handleCreatePoll({
+                  title,
+                  category: 'activity',
+                  options: options.map((label) => ({ label })),
+                });
+              }}
+              onNavigateTab={navigateToTab}
             />
           )}
 

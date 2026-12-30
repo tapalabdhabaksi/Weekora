@@ -106,6 +106,8 @@ function formatTravelers(count: number): string {
 
 function getStatusBadge(status: TripStatus): { label: string; variant: BadgeVariant } {
   switch (status) {
+    case 'active':
+      return { label: 'Live Now', variant: 'success' };
     case 'confirmed':
       return { label: 'Confirmed', variant: 'success' };
     case 'completed':

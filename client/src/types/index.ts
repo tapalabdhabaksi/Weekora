@@ -1,4 +1,4 @@
-export type TripStatus = 'planning' | 'confirmed' | 'completed';
+export type TripStatus = 'planning' | 'confirmed' | 'active' | 'completed';
 
 export type BudgetCategoryType =
   | 'transport'
@@ -168,6 +168,8 @@ export interface ItineraryActivity {
   location?: string;
   estimatedCost: number;
   category: BudgetCategoryType;
+  completed?: boolean;
+  skipped?: boolean;
 }
 
 export interface ItineraryDay {
