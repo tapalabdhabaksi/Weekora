@@ -18,6 +18,11 @@ import {
   type OnboardingCurrency,
 } from '../../services/onboardingData';
 import { Badge, Button, Card } from '../ui';
+import {
+  CoverFlowCarousel,
+  defaultDishes,
+  type CarouselItem,
+} from '../ui/3-d-coverflow-carousel';
 
 export interface UnplannedStepFoodProps {
   stops: ItineraryStop[];
@@ -160,6 +165,49 @@ export const UnplannedStepFood: React.FC<UnplannedStepFoodProps> = ({
                   ))}
                 </div>
               </div>
+
+              {/* 3D CoverFlow Signature Food & Dining Carousel */}
+              {(() => {
+                const restaurantItems: CarouselItem[] = entry.restaurants.map((r) => {
+                  const isSelected = pickedIds.has(r.id);
+                  return {
+                    id: r.id,
+                    tag: isSelected ? '#Selected' : '#Recommended',
+                    titleLine1: r.name,
+                    titleLine2: `– ${r.cuisine}`,
+                    desc: r.description,
+                    img: r.imageUrl,
+                    ctaText: isSelected ? 'Selected ✓' : 'Select Restaurant',
+                  };
+                });
+
+                const carouselItems: CarouselItem[] =
+                  restaurantItems.length >= 5
+                    ? restaurantItems
+                    : [
+                        ...restaurantItems,
+                        ...defaultDishes.slice(0, 5 - restaurantItems.length),
+                      ];
+
+                return (
+                  <div className="relative w-full overflow-hidden rounded-[20px] border border-[var(--gw-border,#E7E5E0)]">
+                    <CoverFlowCarousel
+                      sectionLabel={`SIGNATURE FOOD & DINING · ${stop.name.toUpperCase()}`}
+                      items={carouselItems}
+                      onCtaClick={(clickedItem) => {
+                        const matched = entry.restaurants.find(
+                          (r) =>
+                            r.id === clickedItem.id ||
+                            r.name === clickedItem.titleLine1
+                        );
+                        if (matched) {
+                          onToggleRestaurant(stop.id, matched);
+                        }
+                      }}
+                    />
+                  </div>
+                );
+              })()}
 
               {/* Restaurant Recommendations Grid */}
               <div className="space-y-3 pt-2 border-t border-[#ECE9E1]">

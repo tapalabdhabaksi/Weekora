@@ -75,6 +75,7 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children, title }) => {
 
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
+  const [hoveredRailKey, setHoveredRailKey] = useState<string | null>(null);
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [quickTrips, setQuickTrips] = useState<Trip[]>([]);
   const popoverRef = useRef<HTMLDivElement>(null);
@@ -419,118 +420,145 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children, title }) => {
 
         {/* Stage: Floating Glass Icon Rail + Floating Rounded Main Glass Stage */}
         <div className="flex gap-4 items-start flex-1">
-          {/* Desktop Floating Glass Icon Rail */}
+          {/* Desktop Floating Glass Capsule Rail (Reference Pill Design) */}
           <aside
             aria-label="Primary navigation rail"
-            className="hidden lg:flex flex-col items-center gap-2 w-[52px] py-2 px-1.5 rounded-[24px] gw-glass sticky top-6 mt-8 flex-none"
+            className="hidden lg:flex flex-col items-center gap-3 w-[58px] p-[6px] rounded-full sticky top-6 mt-8 flex-none z-20 border border-white/15 bg-[#0A0C0B]/75 backdrop-blur-2xl shadow-[0_18px_40px_rgba(0,0,0,0.42),inset_0_1px_0_rgba(250,247,242,0.18)]"
           >
-            {[
-              {
-                key: 'dashboard',
-                to: '/dashboard',
-                title: 'Dashboard',
-                active: location.pathname === '/dashboard',
-                icon: LayoutDashboard,
-              },
-              {
-                key: 'plan-mode',
-                to: '/plan-mode',
-                title: 'Guided Trip Planner',
-                active: location.pathname === '/plan-mode',
-                icon: Sparkles,
-              },
-            ].map((item) => {
+            {(
+              [
+                {
+                  key: 'dashboard',
+                  to: '/dashboard',
+                  label: 'Dashboard',
+                  active: location.pathname === '/dashboard',
+                  icon: LayoutDashboard,
+                },
+                {
+                  key: 'plan-mode',
+                  to: '/plan-mode',
+                  label: 'Guided Planner',
+                  active: location.pathname === '/plan-mode',
+                  icon: Sparkles,
+                },
+                {
+                  key: 'trips',
+                  to: null,
+                  label: 'Active Trips',
+                  active: isTripRoute,
+                  icon: MapPin,
+                },
+                {
+                  key: 'account',
+                  to: '/account',
+                  label: 'Profile',
+                  active: location.pathname === '/account',
+                  icon: Settings,
+                },
+              ] as const
+            ).map((item) => {
               const Icon = item.icon;
-              return (
-                <motion.div
-                  key={item.key}
-                  whileHover={prefersReduced ? undefined : { scale: 1.08 }}
-                  whileTap={prefersReduced ? undefined : { scale: 0.94 }}
-                  className="relative"
-                >
-                  <Link
-                    to={item.to}
-                    title={item.title}
-                    aria-label={item.title}
-                    className={`relative flex h-10 w-10 items-center justify-center rounded-full transition-colors ${
-                      item.active
-                        ? 'text-[var(--gw-ink)]'
-                        : 'text-[var(--gw-muted)] hover:text-[var(--gw-ink)]'
-                    }`}
+              const isHovered = hoveredRailKey === item.key;
+
+              const inner = (
+                <>
+                  {item.active && (
+                    <motion.span
+                      layoutId="gwRailActiveOrb"
+                      transition={
+                        prefersReduced
+                          ? { duration: 0 }
+                          : { type: 'spring', stiffness: 420, damping: 28, mass: 0.75 }
+                      }
+                      className="absolute inset-0 rounded-full bg-[#FAF7F2] shadow-[0_6px_18px_rgba(0,0,0,0.28)]"
+                    />
+                  )}
+                  <motion.span
+                    animate={
+                      prefersReduced
+                        ? undefined
+                        : { scale: item.active ? 1.06 : 1 }
+                    }
+                    transition={{ type: 'spring', stiffness: 420, damping: 26 }}
+                    className="relative z-10 inline-flex items-center justify-center"
                   >
-                    {item.active && (
+                    <Icon className="h-[19px] w-[19px]" strokeWidth={item.active ? 2.1 : 1.85} />
+                  </motion.span>
+                </>
+              );
+
+              const targetClass = `relative flex h-[46px] w-[46px] items-center justify-center rounded-full transition-colors duration-200 cursor-pointer ${
+                item.active
+                  ? 'text-[#0A0C0B]'
+                  : 'text-[#E8E3D9]/75 hover:text-[#FAF7F2]'
+              }`;
+
+              return (
+                <div
+                  key={item.key}
+                  className="relative flex items-center"
+                  onMouseEnter={() => setHoveredRailKey(item.key)}
+                  onMouseLeave={() => setHoveredRailKey(null)}
+                >
+                  {item.to ? (
+                    <motion.div
+                      whileHover={prefersReduced ? undefined : { scale: 1.1 }}
+                      whileTap={prefersReduced ? undefined : { scale: 0.92 }}
+                      transition={{ type: 'spring', stiffness: 440, damping: 24 }}
+                    >
+                      <Link
+                        to={item.to}
+                        aria-label={item.label}
+                        className={targetClass}
+                      >
+                        {inner}
+                      </Link>
+                    </motion.div>
+                  ) : (
+                    <motion.button
+                      type="button"
+                      onClick={() => setDrawerOpen(true)}
+                      aria-label={item.label}
+                      whileHover={prefersReduced ? undefined : { scale: 1.1 }}
+                      whileTap={prefersReduced ? undefined : { scale: 0.92 }}
+                      transition={{ type: 'spring', stiffness: 440, damping: 24 }}
+                      className={targetClass}
+                    >
+                      {inner}
+                    </motion.button>
+                  )}
+
+                  {/* Animated Right-Side Glass Tooltip Pill */}
+                  <AnimatePresence>
+                    {isHovered && (
                       <motion.span
-                        layoutId="gwRailActive"
+                        key={`tooltip-${item.key}`}
+                        role="tooltip"
+                        initial={
+                          prefersReduced
+                            ? { opacity: 1 }
+                            : { opacity: 0, x: -4, scale: 0.96 }
+                        }
+                        animate={{ opacity: 1, x: 0, scale: 1 }}
+                        exit={
+                          prefersReduced
+                            ? { opacity: 0 }
+                            : { opacity: 0, x: -4, scale: 0.96 }
+                        }
                         transition={
                           prefersReduced
                             ? { duration: 0 }
-                            : { type: 'spring', stiffness: 420, damping: 32 }
+                            : { duration: 0.16, ease: [0.22, 1, 0.36, 1] }
                         }
-                        className="absolute inset-0 rounded-full bg-[var(--gw-rail-active)] shadow-xs"
-                      />
+                        className="pointer-events-none absolute left-[calc(100%+12px)] z-40 whitespace-nowrap rounded-full glass-popover px-3 py-1.5 text-xs font-medium text-[var(--gw-ink)] shadow-lg"
+                      >
+                        {item.label}
+                      </motion.span>
                     )}
-                    <Icon className="relative z-10 h-[18px] w-[18px]" />
-                  </Link>
-                </motion.div>
+                  </AnimatePresence>
+                </div>
               );
             })}
-
-            <motion.button
-              type="button"
-              onClick={() => setDrawerOpen(true)}
-              whileHover={prefersReduced ? undefined : { scale: 1.08 }}
-              whileTap={prefersReduced ? undefined : { scale: 0.94 }}
-              title="Active Trips"
-              aria-label="Active Trips"
-              className={`relative flex h-10 w-10 items-center justify-center rounded-full transition-colors cursor-pointer ${
-                isTripRoute
-                  ? 'text-[var(--gw-ink)]'
-                  : 'text-[var(--gw-muted)] hover:text-[var(--gw-ink)]'
-              }`}
-            >
-              {isTripRoute && (
-                <motion.span
-                  layoutId="gwRailActive"
-                  transition={
-                    prefersReduced
-                      ? { duration: 0 }
-                      : { type: 'spring', stiffness: 420, damping: 32 }
-                  }
-                  className="absolute inset-0 rounded-full bg-[var(--gw-rail-active)] shadow-xs"
-                />
-              )}
-              <MapPin className="relative z-10 h-[18px] w-[18px]" />
-            </motion.button>
-
-            <motion.div
-              whileHover={prefersReduced ? undefined : { scale: 1.08 }}
-              whileTap={prefersReduced ? undefined : { scale: 0.94 }}
-              className="relative"
-            >
-              <Link
-                to="/account"
-                title="Profile & Preferences"
-                aria-label="Profile & Preferences"
-                className={`relative flex h-10 w-10 items-center justify-center rounded-full transition-colors ${
-                  location.pathname === '/account'
-                    ? 'text-[var(--gw-ink)]'
-                    : 'text-[var(--gw-muted)] hover:text-[var(--gw-ink)]'
-                }`}
-              >
-                {location.pathname === '/account' && (
-                  <motion.span
-                    layoutId="gwRailActive"
-                    transition={
-                      prefersReduced
-                        ? { duration: 0 }
-                        : { type: 'spring', stiffness: 420, damping: 32 }
-                    }
-                    className="absolute inset-0 rounded-full bg-[var(--gw-rail-active)] shadow-xs"
-                  />
-                )}
-                <Settings className="relative z-10 h-[18px] w-[18px]" />
-              </Link>
-            </motion.div>
           </aside>
 
           {/* Floating Rounded Main Glass Stage */}

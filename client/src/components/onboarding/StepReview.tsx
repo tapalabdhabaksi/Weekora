@@ -5,10 +5,13 @@ import {
   CheckCircle2,
   CloudSun,
   Compass,
+  Heart,
   Hotel,
   LayoutDashboard,
   MapPin,
+  Route,
   Users,
+  UtensilsCrossed,
   Wallet,
 } from 'lucide-react';
 import {
@@ -35,13 +38,19 @@ export const StepReview: React.FC<StepReviewProps> = ({
   const totalTravelers = Math.max(1, state.adults) + Math.max(0, state.children);
   const selectedHotels = state.selectedItems.filter((i) => i.isHotel);
   const selectedAttractions = state.selectedItems.filter((i) => !i.isHotel);
+  const stopHotels = Object.values(state.selectedHotelsByStop ?? {}).filter(
+    (h): h is NonNullable<typeof h> => Boolean(h)
+  );
+  const stopRestaurants = Object.values(state.selectedRestaurantsByStop ?? {}).flat();
+  const interests = state.interests ?? [];
+  const travelMethods = state.travelMethods ?? [];
 
   return (
     <Card padding="lg" className="space-y-6">
       <div className="space-y-1.5">
         <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-emerald-700">
           <CheckCircle2 className="h-4 w-4" />
-          Step 6 of 6 • Ready to Plan
+          Step 11 of 11 • Ready to Plan
         </div>
         <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 font-display">
           Review your weekend trip summary
@@ -151,6 +160,98 @@ export const StepReview: React.FC<StepReviewProps> = ({
           ))}
         </div>
       </div>
+
+      {/* Interests & Preferred Transport (if populated) */}
+      {(interests.length > 0 || travelMethods.length > 0) && (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {interests.length > 0 && (
+            <div className="rounded-xl border border-[#E7E5E0] bg-white p-4 space-y-2">
+              <h3 className="text-sm font-semibold text-slate-900 flex items-center gap-2">
+                <Heart className="h-4 w-4 text-[#0F5C5C]" />
+                Travel Interests ({interests.length})
+              </h3>
+              <div className="flex flex-wrap gap-1.5">
+                {interests.map((interest) => (
+                  <Badge key={interest} variant="primary">
+                    {interest}
+                  </Badge>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {travelMethods.length > 0 && (
+            <div className="rounded-xl border border-[#E7E5E0] bg-white p-4 space-y-2">
+              <h3 className="text-sm font-semibold text-slate-900 flex items-center gap-2">
+                <Route className="h-4 w-4 text-[#0F5C5C]" />
+                Preferred Transport ({travelMethods.length})
+              </h3>
+              <div className="flex flex-wrap gap-1.5">
+                {travelMethods.map((method) => (
+                  <Badge key={method} variant="default">
+                    {method}
+                  </Badge>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Stays & Restaurants Chosen per Stop (if populated) */}
+      {(stopHotels.length > 0 || stopRestaurants.length > 0) && (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {stopHotels.length > 0 && (
+            <div className="rounded-xl border border-[#E7E5E0] bg-white p-4 space-y-2.5">
+              <h3 className="text-sm font-semibold text-slate-900 flex items-center gap-2">
+                <Hotel className="h-4 w-4 text-[#D97706]" />
+                Chosen Stays ({stopHotels.length})
+              </h3>
+              <ul className="space-y-1.5">
+                {stopHotels.map((hotel) => (
+                  <li
+                    key={hotel.id}
+                    className="flex items-center justify-between gap-2 text-xs rounded-lg bg-[#FAFAF8] px-3 py-2 border border-[#E7E5E0]"
+                  >
+                    <span className="font-medium text-slate-800 truncate">
+                      {hotel.name}
+                    </span>
+                    <Badge variant="accent">
+                      {formatOnboardingCurrency(
+                        hotel.pricePerNight,
+                        state.budget.currency
+                      )}
+                      /night
+                    </Badge>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {stopRestaurants.length > 0 && (
+            <div className="rounded-xl border border-[#E7E5E0] bg-white p-4 space-y-2.5">
+              <h3 className="text-sm font-semibold text-slate-900 flex items-center gap-2">
+                <UtensilsCrossed className="h-4 w-4 text-[#0F5C5C]" />
+                Selected Restaurants ({stopRestaurants.length})
+              </h3>
+              <ul className="space-y-1.5">
+                {stopRestaurants.map((rest) => (
+                  <li
+                    key={rest.id}
+                    className="flex items-center justify-between gap-2 text-xs rounded-lg bg-[#FAFAF8] px-3 py-2 border border-[#E7E5E0]"
+                  >
+                    <span className="font-medium text-slate-800 truncate">
+                      {rest.name}
+                    </span>
+                    <Badge variant="primary">{rest.cuisine}</Badge>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Named Members (if any) */}
       {state.memberNames.length > 0 && (

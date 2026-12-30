@@ -24,6 +24,8 @@ import { SkeletonCard } from '../ui/motion';
 
 export interface UnplannedStepWeatherProps {
   stops: ItineraryStop[];
+  nextLabel?: string;
+  submitting?: boolean;
   onBack: () => void;
   onNext: () => void;
 }
@@ -71,6 +73,8 @@ function getPackingTip(temp: number, rainProbability: number): string {
 
 export const UnplannedStepWeather: React.FC<UnplannedStepWeatherProps> = ({
   stops,
+  nextLabel = 'View Personalized Travel Plan',
+  submitting = false,
   onBack,
   onNext,
 }) => {
@@ -312,8 +316,12 @@ export const UnplannedStepWeather: React.FC<UnplannedStepWeatherProps> = ({
         <Button variant="outline" onClick={onBack} leftIcon={<ArrowLeft className="h-4 w-4" />}>
           Back
         </Button>
-        <Button onClick={onNext} rightIcon={<ArrowRight className="h-4 w-4" />}>
-          View Personalized Travel Plan
+        <Button
+          onClick={onNext}
+          loading={submitting}
+          rightIcon={<ArrowRight className="h-4 w-4" />}
+        >
+          {nextLabel}
         </Button>
       </div>
     </div>

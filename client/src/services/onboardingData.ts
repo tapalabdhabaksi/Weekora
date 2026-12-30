@@ -3,6 +3,11 @@ import {
   buildDemoPlaces,
   buildDemoWeather,
 } from './mockDiscoveryData';
+import type {
+  ItineraryStop,
+  UnplannedHotelOption,
+  UnplannedRestaurantOption,
+} from './unplannedData';
 
 export type OnboardingCurrency = 'INR' | 'USD' | 'EUR';
 
@@ -72,6 +77,12 @@ export interface OnboardingState {
   memberNames: string[];
   selectedItems: OnboardingExploreItem[];
   weatherPreview: OnboardingWeatherPreview | null;
+  interests?: string[];
+  travelMethods?: string[];
+  stops?: ItineraryStop[];
+  selectedHotelsByStop?: Record<string, UnplannedHotelOption | null>;
+  skippedHotels?: Record<string, boolean>;
+  selectedRestaurantsByStop?: Record<string, UnplannedRestaurantOption[]>;
   createdAt?: string;
 }
 

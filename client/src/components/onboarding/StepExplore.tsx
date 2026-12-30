@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import {
   ArrowLeft,
@@ -13,16 +13,27 @@ import {
 import {
   formatOnboardingCurrency,
   getExploreItemsForDestination,
-  ONBOARDING_EXPLORE_CATEGORIES,
   type OnboardingCurrency,
   type OnboardingExploreCategory,
   type OnboardingExploreItem,
 } from '../../services/onboardingData';
+import type { ItineraryStop } from '../../services/unplannedData';
 import { Badge, Button, Card } from '../ui';
 import { StaggerContainer, StaggerItem } from '../ui/motion';
 
+const PLACE_CATEGORIES = [
+  'All',
+  'Attractions',
+  'Nature',
+  'Historical Places',
+  'Adventure',
+] as const;
+
+type PlaceFilterCategory = (typeof PLACE_CATEGORIES)[number];
+
 export interface StepExploreProps {
   destination: string;
+  stops?: ItineraryStop[];
   currency: OnboardingCurrency;
   selectedItems: OnboardingExploreItem[];
   onToggleItem: (item: OnboardingExploreItem) => void;
@@ -57,6 +68,7 @@ function ExploreThumbnail({ src, alt }: { src: string; alt: string }) {
 
 export const StepExplore: React.FC<StepExploreProps> = ({
   destination,
+  stops,
   currency,
   selectedItems,
   onToggleItem,
@@ -64,27 +76,52 @@ export const StepExplore: React.FC<StepExploreProps> = ({
   onNext,
 }) => {
   const prefersReduced = useReducedMotion();
-  const [activeCategory, setActiveCategory] = useState<
-    'All' | OnboardingExploreCategory
-  >('All');
+  const [activeStopId, setActiveStopId] = useState<string>(stops?.[0]?.id ?? '');
+  const [activeCategory, setActiveCategory] = useState<PlaceFilterCategory>('All');
 
-  const allItems = useMemo(
-    () => getExploreItemsForDestination(destination),
-    [destination]
-  );
+  useEffect(() => {
+    if (!stops || stops.length === 0) return;
+    if (!stops.some((s) => s.id === activeStopId)) {
+      setActiveStopId(stops[0].id);
+    }
+  }, [stops, activeStopId]);
+
+  const activeStop = useMemo(() => {
+    if (!stops || stops.length === 0) return null;
+    return stops.find((s) => s.id === activeStopId) ?? stops[0];
+  }, [stops, activeStopId]);
+
+  const activeDestination = activeStop?.name || destination || 'your destination';
+
+  const nearbyPlaces = useMemo(() => {
+    return getExploreItemsForDestination(activeDestination).filter(
+      (item) =>
+        !item.isHotel &&
+        item.category !== ('Hotels' as OnboardingExploreCategory) &&
+        item.category !== ('Restaurants' as OnboardingExploreCategory)
+    );
+  }, [activeDestination]);
 
   const filteredItems = useMemo(() => {
-    if (activeCategory === 'All') return allItems;
-    return allItems.filter((item) => item.category === activeCategory);
-  }, [allItems, activeCategory]);
+    if (activeCategory === 'All') return nearbyPlaces;
+    return nearbyPlaces.filter((item) => item.category === activeCategory);
+  }, [nearbyPlaces, activeCategory]);
 
   const selectedIds = useMemo(
     () => new Set(selectedItems.map((i) => i.id)),
     [selectedItems]
   );
 
-  const selectedHotelsCount = selectedItems.filter((i) => i.isHotel).length;
-  const selectedPlacesCount = selectedItems.length - selectedHotelsCount;
+  const selectedPlacesCount = useMemo(
+    () =>
+      selectedItems.filter(
+        (i) =>
+          !i.isHotel &&
+          i.category !== ('Hotels' as OnboardingExploreCategory) &&
+          i.category !== ('Restaurants' as OnboardingExploreCategory)
+      ).length,
+    [selectedItems]
+  );
 
   return (
     <Card padding="lg" className="space-y-6">
@@ -92,31 +129,58 @@ export const StepExplore: React.FC<StepExploreProps> = ({
         <div className="space-y-1.5">
           <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-[#0F5C5C]">
             <Compass className="h-4 w-4" />
-            Step 4 of 6 • Explore {destination || 'Destination'}
+            STEP 6 • DESTINATIONS
           </div>
           <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 font-display">
-            Pick places &amp; stays for {destination || 'your trip'}
+            Explore Nearby Places in {activeDestination}
           </h2>
           <p className="text-sm text-slate-500">
-            Select attractions, dining spots, and hotels you want to include in your weekend plan.
+            Select nearby attractions, nature viewpoints, historical landmarks, and adventure spots for your itinerary.
           </p>
         </div>
 
-        {/* Selected Items Counter Bar */}
-        <div className="rounded-xl border border-[#0F5C5C]/25 bg-teal-50/50 px-3.5 py-2 flex items-center gap-2.5 text-xs">
+        {/* Selected Places Counter */}
+        <div className="rounded-xl border border-[#0F5C5C]/25 bg-teal-50/50 px-3.5 py-2 flex items-center gap-2 text-xs">
           <span className="font-semibold text-[#0F5C5C]">
-            {selectedItems.length} Selected
-          </span>
-          <span className="text-slate-300">|</span>
-          <span className="text-slate-600">
-            {selectedPlacesCount} places • {selectedHotelsCount} hotels
+            {selectedPlacesCount} {selectedPlacesCount === 1 ? 'Place' : 'Places'} Selected
           </span>
         </div>
       </div>
 
-      {/* Category Filter Pills */}
+      {/* Multi-Stop Destination Switcher Pills */}
+      {stops && stops.length > 1 && (
+        <div className="flex flex-wrap items-center gap-2 pb-1">
+          <span className="text-xs font-medium text-slate-500 mr-1">
+            Explore by stop:
+          </span>
+          {stops.map((stop) => {
+            const isCurrent = stop.id === activeStop?.id;
+            return (
+              <motion.button
+                key={stop.id}
+                type="button"
+                whileTap={prefersReduced ? undefined : { scale: 0.96 }}
+                onClick={() => {
+                  setActiveStopId(stop.id);
+                  setActiveCategory('All');
+                }}
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                  isCurrent
+                    ? 'border-[#0F5C5C] bg-[#0F5C5C] text-white shadow-xs'
+                    : 'border-[#E2DFD7] bg-white text-slate-700 hover:bg-[#F7F6F2]'
+                }`}
+              >
+                <MapPin className="h-3.5 w-3.5" />
+                <span>{stop.name}</span>
+              </motion.button>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Place Category Filter Pills */}
       <div className="flex flex-wrap gap-2">
-        {(['All', ...ONBOARDING_EXPLORE_CATEGORIES] as const).map((cat) => {
+        {PLACE_CATEGORIES.map((cat) => {
           const active = activeCategory === cat;
           return (
             <motion.button
@@ -136,9 +200,9 @@ export const StepExplore: React.FC<StepExploreProps> = ({
         })}
       </div>
 
-      {/* Explore Cards Grid */}
+      {/* Nearby Places Cards Grid */}
       <StaggerContainer
-        key={`${destination}-${activeCategory}`}
+        key={`${activeDestination}-${activeCategory}`}
         className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
       >
         {filteredItems.map((item) => {
@@ -174,12 +238,9 @@ export const StepExplore: React.FC<StepExploreProps> = ({
                   </div>
 
                   <div className="flex flex-wrap items-center justify-between gap-1.5">
-                    <Badge variant={item.isHotel ? 'accent' : 'primary'}>
-                      {item.category}
-                    </Badge>
+                    <Badge variant="primary">{item.category}</Badge>
                     <span className="text-xs font-semibold text-slate-800">
                       {formatOnboardingCurrency(item.estimatedPrice, currency)}
-                      {item.isHotel ? '/night' : ''}
                     </span>
                   </div>
 
@@ -204,7 +265,7 @@ export const StepExplore: React.FC<StepExploreProps> = ({
                         )
                       }
                     >
-                      {isSelected ? 'Added to Trip' : 'Select'}
+                      {isSelected ? 'Added to Trip' : 'Select Place'}
                     </Button>
                   </motion.div>
                 </div>
@@ -229,7 +290,7 @@ export const StepExplore: React.FC<StepExploreProps> = ({
           onClick={onNext}
           rightIcon={<ArrowRight className="h-4 w-4" />}
         >
-          Next: Weather Preview
+          Next: Build Journey
         </Button>
       </div>
     </Card>

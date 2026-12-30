@@ -29,7 +29,7 @@ export const DEFAULT_GLASS_SETTINGS: GlassSettings = {
   blur: 22,
   opacity: 0.3,
   saturation: 1.2,
-  tint: '#eadbc7',
+  tint: '#0B1715',
   edge: 0.6,
 };
 
@@ -38,27 +38,27 @@ export const GLASS_PRESETS: Record<'Clear' | 'Frosted' | 'Solid', GlassSettings>
     blur: 12,
     opacity: 0.16,
     saturation: 1.15,
-    tint: '#ffffff',
+    tint: '#121614',
     edge: 0.78,
   },
   Frosted: {
     blur: 22,
     opacity: 0.3,
     saturation: 1.2,
-    tint: '#eadbc7',
+    tint: '#0B1715',
     edge: 0.6,
   },
   Solid: {
     blur: 28,
     opacity: 0.72,
     saturation: 1.05,
-    tint: '#f3ece1',
+    tint: '#0E1210',
     edge: 0.42,
   },
 };
 
-const GLASS_SETTINGS_STORAGE_KEY = 'weekora_glass_settings_v1';
-const GLASS_THEME_STORAGE_KEY = 'weekora_glass_theme_v1';
+const GLASS_SETTINGS_STORAGE_KEY = 'weekora_glass_settings_v2';
+const GLASS_THEME_STORAGE_KEY = 'weekora_glass_theme_v2';
 
 const SCENIC_BACKDROP_URL =
   'https://cdn.21st.dev/assets/mirror/4a/4a0ed73b8ab76bd427aa70ab124329127f3df27cc7f31223a832ed7d28b3dda4.jpg';
@@ -103,9 +103,9 @@ function readStoredGlass(): GlassSettings {
 function readStoredTheme(): GlassThemeMode {
   try {
     const raw = window.localStorage.getItem(GLASS_THEME_STORAGE_KEY);
-    return raw === 'dark' ? 'dark' : 'light';
+    return raw === 'light' ? 'light' : 'dark';
   } catch {
-    return 'light';
+    return 'dark';
   }
 }
 
